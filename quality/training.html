@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교육 훈련 - BCT Quality</title>
+<link rel="icon" type="image/png" href="https://raw.githubusercontent.com/bctechsemi/bct/refs/heads/main/images/bct_favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Gowun+Batang:wght@400;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/qc.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+.kpi{cursor:default}
+.tabs{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--ink2)}
+.mx-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:auto}
+table.mx{border-collapse:separate;border-spacing:0;width:100%;min-width:860px}
+.mx th,.mx td{border-bottom:1px solid var(--line2);text-align:center;padding:9px 8px}
+.mx thead th{background:var(--pale2);font-size:12px;color:var(--ink2);font-weight:700;vertical-align:bottom}
+.mx thead th b{display:block;font-family:var(--mono);font-size:12px;color:var(--deep)}
+.mx thead th span{display:block;font-weight:600;font-size:12.5px;color:var(--ink);margin-top:2px}
+.mx thead th small{display:block;font-weight:500;font-size:11px;color:var(--ink3);margin-top:2px}
+.mx .wk{position:sticky;left:0;background:#fff;text-align:left;min-width:170px;border-right:1px solid var(--line);z-index:1}
+.mx thead .wk{background:var(--pale2)}
+.mx td.wk button{border:0;background:transparent;padding:0;cursor:pointer;text-align:left}
+.mx td.wk b{font-size:14.5px}
+.mx td.wk span{font-size:12.5px;color:var(--ink2);margin-left:6px}
+.mx td.wk small{display:block;font-family:var(--mono);font-size:11.5px;color:var(--ink3);margin-top:2px}
+.mx tbody tr:hover td{background:var(--pale2)}
+.cell{display:inline-flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;cursor:pointer;padding:3px 6px;border-radius:8px}
+.cell:hover{background:var(--pale)}
+.cell small{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.badge.pend{background:#fff;color:#A86F1C;border:1.5px dashed var(--amber)}
+.tbl td .badge+.badge{margin-left:4px}
+.sec-t{font-size:13px;font-weight:700;color:var(--ink2);margin:4px 0 8px}
+.skinfo{background:var(--pale2);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6;margin-bottom:14px;color:var(--ink2)}
+.hist{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.hrow{font-size:13px}
+.hrow .m{font-size:12.5px}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.picks label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:13px;font-weight:500;color:var(--ink);margin:0;cursor:pointer}
+.picks label:has(input:checked){border-color:var(--primary);background:var(--pale);color:var(--deep)}
+.f .picks input{margin:0;width:auto;padding:0;flex:none}
+.mlist{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+.mrow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px}
+.mrow.off{opacity:.5}
+.mrow .t{flex:1;min-width:0}
+.mrow .t small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}
+@media print{
+  .pdoc{page-break-after:always}
+  .pdoc:last-child{page-break-after:auto}
+  .pdoc .sign td{height:42px;width:64px}
+  .pdoc .list td,.pdoc .list th{font-size:8.5pt;padding:3px 3px}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="no-print">
+    <div class="ph">
+      <div>
+        <div class="eyebrow"><i></i>Quality Control · Training</div>
+        <h1>교육 훈련</h1>
+        <p>신입 기본교육 이수 현황과 작업자 기술교육 기록을 관리합니다 (ISO 9001 7.2 · <a href="./manual.html?doc=BCT-QP-15">BCT-QP-15</a>). 기본교육을 모두 마치면 <a href="./workers.html">작업자 인증</a> C01 L1이 승인 대기로 등록됩니다.</p>
+      </div>
+      <div class="actions">
+        <button class="btn hidden" id="bApproveAll" type="button"></button>
+        <button class="btn hidden" id="bCourses" type="button">과목 관리</button>
+        <button class="btn" id="bPrint" type="button"></button>
+        <button class="btn pri hidden" id="bAdd" type="button"></button>
+      </div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+    <div class="tabs">
+      <div class="seg" id="seg"><button type="button" data-v="mx" class="on">기본교육 현황</button><button type="button" data-v="log">교육 기록</button></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div id="vMx"><div class="mx-wrap"><table class="mx" id="mx"><tbody><tr><td class="empty">불러오는 중…</td></tr></tbody></table></div></div>
+    <div id="vLog" class="hidden">
+      <div class="toolbar">
+        <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="작업자 · 과목 · 교육자 검색"></div>
+        <div class="seg" id="segKind"><button type="button" data-v="" class="on">전체</button><button type="button" data-v="기본">기본교육</button><button type="button" data-v="기술">기술교육</button></div>
+      </div>
+      <div class="tbl-wrap"><table class="tbl" id="log"></table></div>
+    </div>
+  </div>
+  <div class="print-only" id="printDoc"></div>
+</main>
+
+<script src="./assets/qc.js"></script>
+<script>
+const { sb, esc, icon, toast, fld, nz } = QC;
+const SOON_DAYS = 60;
+const RESULTS = ['합격','이수','불합격'];
+const st = { workers:[], courses:[], skills:[], tr:[], people:{}, view:'mx', kind:'', q:'' };
+const today = () => QC.todayKST();
+const daysTo = d => d ? Math.round((new Date(d + 'T00:00:00+09:00') - new Date(today() + 'T00:00:00+09:00')) / 864e5) : null;
+const who = id => (id && st.people[id]) || '';
+const isStaff = () => !!(QC.S.profile && ['admin','member'].includes(QC.S.profile.role));
+
+async function load(){
+  const [w, c, s, t, p] = await Promise.all([
+    sb.from('qc_workers').select('*').order('sort').order('name'),
+    sb.from('qc_courses').select('*').order('sort'),
+    sb.from('qc_skills').select('id,code,name,category,active,sort').order('sort'),
+    sb.from('qc_trainings').select('*').neq('status','revoked').order('trained_on', { ascending:false }).order('created_at', { ascending:false }),
+    sb.from('profiles').select('id,name,email'),
+  ]);
+  const err = [w, c, s, t].find(r => r.error);
+  if(err) return toast(err.error.message, true);
+  st.workers = w.data; st.courses = c.data; st.skills = s.data; st.tr = t.data;
+  st.people = Object.fromEntries((p.data || []).map(x => [x.id, x.name || x.email]));
+  render();
+}
+const activeWorkers = () => st.workers.filter(w => w.active);
+const basicCourses = () => st.courses.filter(c => c.active && c.category === '기본' && c.required_new);
+const course = id => st.courses.find(c => c.id === id) || {};
+const skill = id => st.skills.find(s => s.id === id) || {};
+const worker = id => st.workers.find(w => w.id === id) || {};
+const subject = r => r.course_id ? `${course(r.course_id).code} ${course(r.course_id).name}` : `${skill(r.skill_id).code} ${skill(r.skill_id).name}${r.topic ? ' — ' + r.topic : ''}`;
+
+/* 작업자 × 과목 상태: 최근 승인·합격 기록 기준 */
+function courseState(wid, c){
+  const rows = st.tr.filter(r => r.worker_id === wid && r.course_id === c.id);
+  const ok = rows.find(r => r.status === 'approved' && r.result !== '불합격');
+  const pend = rows.find(r => r.status === 'pending');
+  if(!ok) return pend ? { k:'pend', rec:pend } : { k:'none', rec:rows[0] };
+  const d = c.cycle_months ? daysTo(ok.valid_until) : null;
+  if(d != null && d < 0) return { k:'exp', rec:ok, d, pend };
+  if(d != null && d <= SOON_DAYS) return { k:'soon', rec:ok, d, pend };
+  return { k:'ok', rec:ok, d, pend };
+}
+const BADGE = {
+  ok:   s => `<span class="badge grn">이수</span><small>${s.rec.valid_until ? '~' + s.rec.valid_until : s.rec.trained_on}</small>`,
+  soon: s => `<span class="badge amb">D-${s.d}</span><small>~${s.rec.valid_until}</small>`,
+  exp:  s => `<span class="badge red">재교육 지남</span><small>~${s.rec.valid_until}</small>`,
+  pend: s => `<span class="badge pend">승인 대기</span><small>${s.rec.trained_on}</small>`,
+  none: () => `<span class="badge gry ko">미이수</span>`,
+};
+
+function render(){
+  const ws = activeWorkers(), cs = basicCourses();
+  const cells = ws.flatMap(w => cs.map(c => courseState(w.id, c)));
+  const done = ws.filter(w => cs.every(c => ['ok','soon'].includes(courseState(w.id, c).k))).length;
+  const pending = st.tr.filter(r => r.status === 'pending').length;
+  document.getElementById('kpis').innerHTML = [
+    ['grn','기본교육 완료', `${done}<small>/ ${ws.length}명</small>`], ['red','미이수 항목', `${cells.filter(s => s.k === 'none').length}<small>건</small>`],
+    ['amb','재교육 60일 이내', `${cells.filter(s => s.k === 'soon').length}<small>건</small>`], ['red','재교육 기한 지남', `${cells.filter(s => s.k === 'exp').length}<small>건</small>`],
+    ['amb','승인 대기', `${pending}<small>건</small>`],
+  ].map(([c, k, v]) => `<div class="kpi ${c}"><div class="k"><i></i>${k}</div><div class="v">${v}</div></div>`).join('');
+  document.getElementById('legend').innerHTML = st.view === 'mx' ? ['ok','soon','exp','pend','none'].map(k => `<span>${BADGE[k]({ rec:{ valid_until:'', trained_on:'' }, d:'n' }).replace(/<small>.*<\/small>/, '')}</span>`).join('')
+    + '<span>재교육 주기 없는 과목은 입사 시 1회</span>' : '';
+
+  const admin = QC.isAdmin();
+  const bA = document.getElementById('bApproveAll');
+  bA.classList.toggle('hidden', !(admin && pending)); bA.innerHTML = `${icon.edit}승인 대기 ${pending}건 일괄 승인`;
+  document.getElementById('bCourses').classList.toggle('hidden', !admin);
+  document.getElementById('bAdd').classList.toggle('hidden', !isStaff());
+
+  // 현황 매트릭스
+  if(!ws.length || !cs.length) document.getElementById('mx').innerHTML = '<tbody><tr><td class="empty">작업자 또는 기본교육 과목이 없습니다</td></tr></tbody>';
+  else {
+    let h = `<thead><tr><th class="wk">작업자</th>${cs.map(c => `<th title="${esc(c.pass_rule||'')}\n교재: ${esc(c.material||'')}"><b>${esc(c.code)}</b><span>${esc(c.name)}</span><small>${c.minutes ? c.minutes + '분 · ' : ''}${c.cycle_months ? c.cycle_months + '개월마다' : '입사 시 1회'} · ${esc(c.eval_method)}</small></th>`).join('')}</tr></thead><tbody>`;
+    ws.forEach(w => {
+      const miss = cs.filter(c => courseState(w.id, c).k === 'none').length;
+      h += `<tr><td class="wk"><button type="button" data-card="${w.id}"><b>${esc(w.name)}</b><span>${esc(w.title||'')}</span><small>${w.joined_on ? '입사 ' + w.joined_on : '입사일 미입력'}${miss ? ` · 미이수 ${miss}` : ''}</small></button></td>`;
+      cs.forEach(c => { const s = courseState(w.id, c); h += `<td><button type="button" class="cell" data-w="${w.id}" data-c="${c.id}" aria-label="${esc(w.name)} ${esc(c.name)}">${BADGE[s.k](s)}</button></td>`; });
+      h += '</tr>';
+    });
+    document.getElementById('mx').innerHTML = h + '</tbody>';
+  }
+  renderLog();
+}
+
+function renderLog(){
+  const q = st.q.trim().toLowerCase();
+  const rows = st.tr.filter(r => (!st.kind || (st.kind === '기본' ? r.course_id : r.skill_id))
+    && (!q || [worker(r.worker_id).name, subject(r), r.trainer, r.note, r.source].join(' ').toLowerCase().includes(q)));
+  document.getElementById('log').innerHTML = `<thead><tr><th>교육일</th><th>작업자</th><th>구분</th><th>과목 / 작업 항목</th><th>교육자</th><th>시간</th><th>결과</th><th>재교육 예정</th><th>상태</th></tr></thead><tbody>` +
+    (rows.map(r => { const d = daysTo(r.valid_until); return `<tr data-id="${r.id}">
+      <td class="dt">${r.trained_on}</td><td class="nm">${esc(worker(r.worker_id).name)} <span class="sub" style="display:inline">${esc(worker(r.worker_id).title||'')}</span></td>
+      <td><span class="badge ko ${r.course_id ? 'blu' : 'gry'}">${r.course_id ? '기본' : '기술'}</span></td>
+      <td><div class="nm">${esc(subject(r))}</div>${r.source ? `<div class="sub">출처: ${esc(r.source)}</div>` : ''}</td>
+      <td>${esc(r.trainer||'')}</td><td class="mn">${r.hours != null ? r.hours + 'h' : ''}</td>
+      <td><span class="badge ko ${r.result === '불합격' ? 'red' : 'grn'}">${r.result}${r.score ? ' ' + esc(r.score) : ''}</span>${r.file_path ? ' <span class="badge gry ko">증빙</span>' : ''}</td>
+      <td class="dt">${r.valid_until ? `${r.valid_until}${d < 0 ? ' <span class="badge red ko">지남</span>' : d <= SOON_DAYS ? ` <span class="badge amb">D-${d}</span>` : ''}` : '—'}</td>
+      <td>${r.status === 'pending' ? '<span class="badge pend">승인 대기</span>' : `<span class="badge grn ko">승인</span>`}</td></tr>`; }).join('')
+    || `<tr><td colspan="9" class="empty">교육 기록이 없습니다</td></tr>`) + '</tbody>';
+}
+
+/* ---------- 기록 상세 ---------- */
+function recHtml(r){
+  return `<div class="hrow"><span class="d">${r.trained_on}</span><span>${r.status === 'pending' ? '<span class="badge pend">승인 대기</span>' : '<span class="badge grn ko">승인</span>'}</span>
+    <div class="m"><b>${esc(subject(r))}</b> · ${r.result}${r.score ? ' (' + esc(r.score) + ')' : ''}${r.trainer ? ' · 교육자 ' + esc(r.trainer) : ''}${r.hours != null ? ' · ' + r.hours + 'h' : ''}${r.valid_until ? ' · 재교육 ' + r.valid_until : ''}
+    ${r.status === 'approved' ? `<br>승인 ${QC.fmtDate(r.approved_at)} ${esc(who(r.approved_by))}` : ''}${r.note ? '<br>' + esc(r.note) : ''}${r.source ? '<br>출처: ' + esc(r.source) : ''}
+    ${r.file_path ? ` · <a href="#" data-file="${esc(r.file_path)}">증빙 파일</a>` : ''}</div></div>`;
+}
+function bindFiles(f){ f.querySelectorAll('[data-file]').forEach(a => a.onclick = async e => { e.preventDefault(); const u = await QC.fileUrl(a.dataset.file); u ? window.open(u, '_blank', 'noopener') : toast('파일을 열 수 없습니다', true); }); }
+
+function openRec(id){
+  const r = st.tr.find(x => x.id === id), admin = QC.isAdmin();
+  const f = QC.openModal(`${worker(r.worker_id).name} · ${subject(r)}`, `<div class="hist">${recHtml(r)}</div>
+    <div class="hint" style="font-size:12.5px;color:var(--ink2)">${admin ? '잘못 입력한 기록은 취소하면 현황에서 빠집니다 (기록은 남습니다).' : '승인·취소는 관리자만 할 수 있습니다.'}</div>`,
+    admin && r.status === 'pending' ? async () => { const { error } = await sb.from('qc_trainings').update({ status:'approved' }).eq('id', id); if(error) throw new Error(error.message); toast('승인했습니다'); await load(); } : async () => {},
+    admin ? { ok: r.status === 'pending' ? '승인' : '닫기', extra:{ label:'기록 취소', run: async () => {
+      if(!confirm('이 교육 기록을 취소할까요?')) return false;
+      const { error } = await sb.from('qc_trainings').update({ status:'revoked' }).eq('id', id); if(error) throw new Error(error.message); toast('취소했습니다'); await load(); } } } : { ok:'닫기' });
+  f.querySelector('[data-extra]').classList.add('danger');
+  bindFiles(f);
+}
+
+/* 셀: 작업자 × 과목 이력 + 바로 기록 */
+function openCell(wid, cid){
+  const c = course(cid), w = worker(wid), rows = st.tr.filter(r => r.worker_id === wid && r.course_id === cid);
+  const f = QC.openModal(`${w.name} ${w.title||''} · ${c.code} ${c.name}`, `<div class="skinfo"><b>${esc(c.code)} ${esc(c.name)}</b> · ${c.minutes ? c.minutes + '분 · ' : ''}${c.cycle_months ? c.cycle_months + '개월마다 재교육' : '입사 시 1회'}<br>평가: ${esc(c.eval_method)} — ${esc(c.pass_rule||'')}<br>교재: ${esc(c.material||'—')}</div>
+    <div class="sec-t">이력</div><div class="hist">${rows.map(recHtml).join('') || '<div class="empty" style="padding:14px">교육 기록이 없습니다</div>'}</div>`,
+    async () => { if(isStaff()) setTimeout(() => recordForm({ workers:[wid], courses:[cid] }), 0); }, { ok: isStaff() ? '+ 교육 기록' : '닫기' });
+  bindFiles(f);
+}
+
+/* 개인 교육 이력 */
+function openCard(wid){
+  const w = worker(wid), rows = st.tr.filter(r => r.worker_id === wid);
+  const missing = basicCourses().filter(c => courseState(wid, c).k === 'none');
+  const f = QC.openModal(`${w.name} ${w.title||''} · 교육 이력`, `<div class="skinfo">${esc(w.dept||'')} · ${w.joined_on ? '입사 ' + w.joined_on : '입사일 미입력'}<br>
+    ${missing.length ? `미이수: ${missing.map(c => esc(c.code + ' ' + c.name)).join(', ')}` : '기본교육 모두 이수 (또는 승인 대기)'}</div>
+    <div class="sec-t">기록 ${rows.length}건</div><div class="hist">${rows.map(recHtml).join('') || '<div class="empty" style="padding:14px">교육 기록이 없습니다</div>'}</div>`,
+    async () => { setTimeout(() => printCards([wid]), 0); }, { ok:'이력 카드 인쇄', extra: isStaff() ? { label:'+ 교육 기록', run: () => { setTimeout(() => recordForm({ workers:[wid] }), 0); } } : null });
+  const ex = f.querySelector('[data-extra]'); ex.classList.remove('danger');
+  bindFiles(f);
+}
+
+/* ---------- 교육 기록 입력 (여러 명 × 여러 과목 한 번에) ---------- */
+function recordForm(pre = {}){
+  const admin = QC.isAdmin(), ws = activeWorkers(), cs = basicCourses().concat(st.courses.filter(c => c.active && !(c.category === '기본' && c.required_new)));
+  const pw = new Set(pre.workers || []), pc = new Set(pre.courses || []);
+  const trainers = st.workers.filter(w => w.active).map(w => `${w.name} ${w.title||''}`.trim());
+  const f = QC.openModal('교육 기록', `<div class="grid2">
+    <div class="f full"><label>작업자<em>*</em></label><div class="picks">${ws.map(w => `<label><input type="checkbox" name="worker" value="${w.id}" ${pw.has(w.id)?'checked':''}>${esc(w.name)}</label>`).join('')}</div></div>
+    <div class="f full"><label>구분</label><div class="seg" id="kindSeg"><button type="button" data-k="c" class="on">기본교육 과목</button><button type="button" data-k="s">기술교육 (작업 항목)</button></div></div>
+    <div class="f full" id="fC"><label>과목<em>*</em></label><div class="picks">${cs.map(c => `<label><input type="checkbox" name="course" value="${c.id}" ${pc.has(c.id)?'checked':''}>${esc(c.code)} ${esc(c.name)}</label>`).join('')}</div>
+      <div class="hint">환경·안전, ESD는 필기(EDU-01 10문항, 8개 이상 합격) + 현장 확인. 나머지는 교육 후 이해 확인.</div></div>
+    <div class="full hidden" id="fS">${fld('skill_id','작업 항목', '', {options: st.skills.filter(s => s.active).map(s => [s.id, `${s.code} ${s.name} (${s.category})`]), hint:'기술교육 기록은 작업자 인증 화면의 해당 항목 이력에도 보입니다. 레벨 인증은 작업자 인증 화면에서 등록합니다.'})}</div>
+    ${fld('topic','교육 내용', '', {full:true, hint:'기술교육: 예) ASES-100-47 Rev.7 케이블 결선 OJT 2회차'})}
+    ${fld('trained_on','교육일', '', {type:'date', req:true})}
+    ${fld('trainer','교육자', '', {req:true, attr:'list="trainerList"'})}<datalist id="trainerList">${trainers.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+    ${fld('hours','교육 시간 (h)', '', {type:'number', attr:'step="0.25" min="0"', hint:'비우면 과목 표준 시간'})}
+    ${fld('result','결과', '합격', {options: RESULTS.map(r => [r, r])})}
+    ${fld('score','필기 점수', '', {hint:'예) 9/10 — 필기 과목만'})}
+    ${fld('source','기록 출처', '', {hint:'종이 기록을 옮길 때만: 예) 2025 교육일지 p.3'})}
+    ${fld('note','비고', '', {area:true, full:true})}
+    <div class="f full"><label>증빙 파일 (평가지 · 교육 사진 · 수료증)</label><input type="file" name="file" accept="application/pdf,image/*"></div>
+    ${admin ? '' : '<div class="f full"><div class="hint">저장하면 승인 대기로 등록되고, 품질책임자가 승인합니다.</div></div>'}
+  </div>`, async fd => {
+    const wids = fd.getAll('worker'), kind = f.dataset.kind || 'c';
+    const targets = kind === 'c' ? fd.getAll('course').map(id => ({ course_id:id })) : [{ skill_id: fd.get('skill_id') }];
+    if(!wids.length) throw new Error('작업자를 선택하세요');
+    if(!targets.length || (kind === 's' && !targets[0].skill_id)) throw new Error(kind === 'c' ? '과목을 선택하세요' : '작업 항목을 선택하세요');
+    if(fd.get('trained_on') > today()) throw new Error('교육일이 오늘 이후입니다');
+    let file_path = null; const file = fd.get('file');
+    if(file && file.size) file_path = await QC.upload(file, 'training');
+    const hours = nz(fd.get('hours'));
+    const recs = wids.flatMap(wid => targets.map(t => ({ worker_id: wid, ...t, topic: nz(fd.get('topic')), trained_on: fd.get('trained_on'), trainer: nz(fd.get('trainer')),
+      hours: hours != null ? Number(hours) : (t.course_id && course(t.course_id).minutes ? Math.round(course(t.course_id).minutes / 15) / 4 : null),
+      result: fd.get('result'), score: nz(fd.get('score')), source: nz(fd.get('source')), note: nz(fd.get('note')), file_path, status: admin ? 'approved' : 'pending' })));
+    const { error } = await sb.from('qc_trainings').insert(recs);
+    if(error) throw new Error(error.message);
+    toast(`${recs.length}건 저장했습니다${admin ? '' : ' (승인 대기)'}`); await load();
+  }, { ok: admin ? '저장 (즉시 승인)' : '저장 (승인 요청)' });
+  f.dataset.kind = 'c';
+  f.querySelector('#kindSeg').onclick = e => { const b = e.target.closest('[data-k]'); if(!b) return;
+    f.dataset.kind = b.dataset.k; f.querySelectorAll('#kindSeg button').forEach(x => x.classList.toggle('on', x === b));
+    f.querySelector('#fC').classList.toggle('hidden', b.dataset.k !== 'c'); f.querySelector('#fS').classList.toggle('hidden', b.dataset.k !== 's'); };
+  if(pre.skill){ f.querySelector('#kindSeg [data-k=s]').click(); f.querySelector('[name=skill_id]').value = pre.skill; }
+}
+
+/* ---------- 일괄 승인 ---------- */
+async function approveAll(){
+  const ids = st.tr.filter(r => r.status === 'pending').map(r => r.id);
+  if(!ids.length || !confirm(`승인 대기 교육 기록 ${ids.length}건을 승인합니다.\n승인자: ${who(QC.S.user.id)} · 승인일: ${today()}\n\n계속할까요?`)) return;
+  const { error } = await sb.from('qc_trainings').update({ status:'approved' }).in('id', ids);
+  if(error) return toast('승인 실패: ' + error.message, true);
+  toast(`${ids.length}건을 승인했습니다`); load();
+}
+
+/* ---------- 과목 관리 ---------- */
+function openCourses(){
+  QC.openModal('교육 과목 관리', `<div class="mlist">${st.courses.map(c => `<div class="mrow ${c.active?'':'off'}"><div class="t"><b>${esc(c.code)} ${esc(c.name)}</b><small>${c.category}${c.required_new ? ' · 신입 필수' : ''} · ${c.minutes ? c.minutes + '분 · ' : ''}${c.cycle_months ? c.cycle_months + '개월마다' : '1회'} · ${esc(c.eval_method)} · ${esc(c.material||'')}</small></div>
+    <button class="btn sm" type="button" data-cedit="${c.id}">${icon.edit}수정</button></div>`).join('')}</div>`, async () => courseForm(), { ok:'+ 과목 추가' });
+  document.querySelector('.modal.show .mb').onclick = e => { const b = e.target.closest('[data-cedit]'); if(b) courseForm(course(b.dataset.cedit)); };
+}
+function courseForm(c){
+  const isNew = !c; c = c || { category:'기본', eval_method:'확인', required_new:true, active:true, sort:(Math.max(0, ...st.courses.map(x => x.sort)) + 10) };
+  setTimeout(() => QC.openModal(isNew ? '과목 추가' : `${c.code} 수정`, `<div class="grid2">
+    ${fld('code','코드', c.code, {req:true, hint:'예) E06'})}${fld('category','구분', c.category, {options:[['기본','기본교육'],['기술','기술교육']]})}
+    ${fld('name','과목명', c.name, {req:true, full:true})}
+    ${fld('minutes','표준 시간 (분)', c.minutes, {type:'number'})}${fld('cycle_months','재교육 주기 (개월)', c.cycle_months, {type:'number', attr:'min="1" max="120"', hint:'비우면 입사 시 1회'})}
+    ${fld('eval_method','평가 방법', c.eval_method, {options:[['필기+현장','필기 + 현장 확인'],['확인','이해 확인 (교육자 기록)']]})}${fld('required_new','신입 필수', String(c.required_new), {options:[['true','필수'],['false','선택']]})}
+    ${fld('pass_rule','합격 기준', c.pass_rule, {full:true})}
+    ${fld('material','교재 · 관련 문서', c.material, {full:true})}
+    ${fld('sort','표시 순서', c.sort, {type:'number'})}${fld('active','사용 여부', String(c.active), {options:[['true','사용'],['false','사용 안 함']]})}
+  </div>`, async fd => {
+    const rec = { code: String(fd.get('code')).trim().toUpperCase(), category: fd.get('category'), name: nz(fd.get('name')), minutes: Number(fd.get('minutes')) || null,
+      cycle_months: Number(fd.get('cycle_months')) || null, eval_method: fd.get('eval_method'), required_new: fd.get('required_new') === 'true',
+      pass_rule: nz(fd.get('pass_rule')), material: nz(fd.get('material')), sort: Number(fd.get('sort')) || 0, active: fd.get('active') === 'true' };
+    const { error } = isNew ? await sb.from('qc_courses').insert(rec) : await sb.from('qc_courses').update(rec).eq('id', c.id);
+    if(error) throw new Error(/unique/i.test(error.message) ? '이미 있는 코드입니다' : error.message);
+    toast('저장했습니다'); await load();
+  }), 0);
+}
+
+/* ---------- 인쇄: 기본교육 현황표 + 개인 교육 이력 카드 ---------- */
+const signHd = (title, rows) => `<table class="hd" style="margin-bottom:8px"><tr><td rowspan="2" class="ttl" style="font-size:15pt;letter-spacing:.15em">${title}</td>
+  <td class="lbl">출력일</td><td>${today()}</td><td rowspan="2" style="padding:0;width:210px"><table class="sign"><tr><th>작성</th><th>검토</th><th>승인</th></tr><tr><td></td><td></td><td></td></tr></table></td></tr>
+  <tr><td class="lbl">${rows[0]}</td><td>${rows[1]}</td></tr></table>`;
+function printStatus(){
+  const ws = activeWorkers(), cs = basicCourses();
+  const txt = s => ({ ok: s.rec && (s.rec.valid_until ? '이수 ~' + s.rec.valid_until : '이수 ' + s.rec.trained_on), soon: '재교육 ~' + (s.rec && s.rec.valid_until), exp: '지남 ~' + (s.rec && s.rec.valid_until), pend: '승인 대기', none: '미이수' })[s.k];
+  document.getElementById('printDoc').innerHTML = `<div class="pdoc">${signHd('신입 기본교육 이수 현황', ['대상', `${ws.length}명 · ${cs.length}과목`])}
+    <table class="list"><thead><tr><th>작업자</th><th>입사일</th>${cs.map(c => `<th>${esc(c.code)}<br>${esc(c.name)}<br>${c.cycle_months ? c.cycle_months + '개월' : '1회'}</th>`).join('')}</tr></thead>
+    <tbody>${ws.map(w => `<tr><td class="l">${esc(w.name)} ${esc(w.title||'')}</td><td>${w.joined_on||''}</td>${cs.map(c => `<td>${txt(courseState(w.id, c))}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <div style="font-size:8.5pt;margin-top:6px">기준: BCT-QP-15 · 교재 BCT-SOP-EDU-01 · 기본교육 전 과목 이수 시 작업자 인증 C01 L1 등록</div></div>`;
+  window.print();
+}
+function printCards(wids){
+  document.getElementById('printDoc').innerHTML = wids.map(wid => { const w = worker(wid), rows = st.tr.filter(r => r.worker_id === wid).slice().reverse();
+    return `<div class="pdoc">${signHd('개인 교육 훈련 이력', ['작업자', `${esc(w.name)} ${esc(w.title||'')} · ${esc(w.dept||'')} · 입사 ${w.joined_on||'—'}`])}
+    <table class="list"><thead><tr><th style="width:74px">교육일</th><th style="width:40px">구분</th><th>과목 / 작업 항목</th><th style="width:90px">교육자</th><th style="width:40px">시간</th><th style="width:66px">결과</th><th style="width:74px">재교육</th><th style="width:66px">승인</th><th style="width:120px">비고 · 출처</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><td>${r.trained_on}</td><td>${r.course_id ? '기본' : '기술'}</td><td class="l">${esc(subject(r))}</td><td>${esc(r.trainer||'')}</td><td>${r.hours != null ? r.hours + 'h' : ''}</td>
+      <td>${r.result}${r.score ? ' ' + esc(r.score) : ''}</td><td>${r.valid_until||'—'}</td><td>${r.status === 'approved' ? QC.fmtDate(r.approved_at) : '대기'}</td><td class="l">${esc([r.note, r.source && '출처 ' + r.source].filter(Boolean).join(' · '))}</td></tr>`).join('')
+      || '<tr><td colspan="9">기록 없음</td></tr>'}</tbody></table></div>`; }).join('');
+  window.print();
+}
+
+document.getElementById('bPrint').innerHTML = icon.print + '현황 인쇄';
+document.getElementById('bPrint').onclick = () => st.view === 'mx' ? printStatus() : printCards(activeWorkers().map(w => w.id));
+document.getElementById('bAdd').innerHTML = icon.plus + '교육 기록';
+document.getElementById('bAdd').onclick = () => recordForm();
+document.getElementById('bApproveAll').onclick = approveAll;
+document.getElementById('bCourses').onclick = openCourses;
+document.getElementById('seg').onclick = e => { const b = e.target.closest('[data-v]'); if(!b) return; st.view = b.dataset.v;
+  document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
+  document.getElementById('vMx').classList.toggle('hidden', st.view !== 'mx'); document.getElementById('vLog').classList.toggle('hidden', st.view !== 'log');
+  document.getElementById('bPrint').innerHTML = icon.print + (st.view === 'mx' ? '현황 인쇄' : '이력 카드 인쇄 (전원)'); render(); };
+document.getElementById('segKind').onclick = e => { const b = e.target.closest('[data-v]'); if(!b) return; st.kind = b.dataset.v;
+  document.querySelectorAll('#segKind button').forEach(x => x.classList.toggle('on', x === b)); renderLog(); };
+document.getElementById('q').oninput = e => { st.q = e.target.value; renderLog(); };
+document.getElementById('mx').addEventListener('click', e => { const b = e.target.closest('.cell'); if(b) return openCell(b.dataset.w, b.dataset.c);
+  const c = e.target.closest('[data-card]'); if(c) openCard(c.dataset.card); });
+document.getElementById('log').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if(tr) openRec(tr.dataset.id); });
+
+QC.init('training', async () => {
+  await load();
+  // workers.html에서 넘어온 경우: ?w=작업자 → 이력, ?skill=항목&w=작업자 → 기술교육 기록 입력
+  const u = new URLSearchParams(location.search), w = u.get('w'), s = u.get('skill');
+  if(s && isStaff()) recordForm({ workers: w ? [w] : [], skill: s });
+  else if(w && st.workers.some(x => x.id === w)) openCard(w);
+});
+</script>
+</body>
+</html>

@@ -49,7 +49,7 @@ a.mod:hover{border-color:var(--primary);box-shadow:0 14px 34px -20px rgba(31,78,
     <div>
       <div class="eyebrow"><i></i>BCT Co., Ltd. · Quality Control</div>
       <h1>품질관리 시스템</h1>
-      <p>품질 문서, 품질 지표, 변경점, 계측기, 작업자 인증, 온습도, 3정5S를 한 곳에서 기록하고 추적합니다.</p>
+      <p>품질 문서, 품질 지표, 변경점, 계측기, 작업자 인증, 교육 훈련, 온습도, 3정5S를 한 곳에서 기록하고 추적합니다.</p>
     </div>
     <a class="btn" href="./field.html">현장 점검 (모바일)</a>
   </div>
@@ -97,6 +97,12 @@ a.mod:hover{border-color:var(--primary);box-shadow:0 14px 34px -20px rgba(31,78,
       <h2>3정5S 관리</h2></div><p>생산현장 · 부품창고 · 반입구 점검과 개선 추적</p>
       <div class="foot"><div class="stats3" id="fsStats"><div><b>–</b><span>이번 달 점검</span></div><div><b>–</b><span>평균 점수</span></div><div class="r"><b>–</b><span>미결 개선</span></div></div></div>
     </a>
+    <a class="mod" href="./training.html">
+      <span class="n">08</span>
+      <div class="hd"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/><path d="M22 9v6"/></svg></div>
+      <h2>교육 훈련</h2></div><p>신입 기본교육 이수 · 재교육 일정 · 기술교육 기록</p>
+      <div class="foot"><div class="stats3" id="trStats"><div><b>–</b><span>기본교육 완료</span></div><div class="r"><b>–</b><span>미이수·기한 지남</span></div><div class="a"><b>–</b><span>재교육 60일 내</span></div></div></div>
+    </a>
   </div>
 
   <div class="due hidden" id="due">
@@ -127,6 +133,20 @@ QC.init('home', async () => {
     b[0].textContent = w.count ?? '–';
     b[1].textContent = rows.filter(r => r.status === 'pending').length;
     b[2].textContent = rows.filter(r => r.status === 'approved' && r.level > 0 && r.valid_until && r.valid_until <= lim).length;
+  })();
+  // 교육 훈련 요약 (training.html과 같은 기준: 최근 승인·합격 기록)
+  (async () => {
+    const [w, c, t] = await Promise.all([
+      QC.sb.from('qc_workers').select('id').eq('active', true),
+      QC.sb.from('qc_courses').select('id,cycle_months').eq('active', true).eq('category', '기본').eq('required_new', true),
+      QC.sb.from('qc_trainings').select('worker_id,course_id,valid_until,trained_on').eq('status', 'approved').neq('result', '불합격').not('course_id', 'is', null).order('trained_on', { ascending:false }),
+    ]);
+    const ws = w.data || [], cs = c.data || [], tr = t.data || [], td = QC.todayKST(), lim = new Date(Date.now() + 60*864e5).toISOString().slice(0,10);
+    let done = 0, bad = 0, soon = 0;
+    ws.forEach(x => { let ok = true; cs.forEach(k => { const r = tr.find(y => y.worker_id === x.id && y.course_id === k.id);
+      if(!r || (k.cycle_months && r.valid_until < td)){ bad++; ok = false; } else if(k.cycle_months && r.valid_until <= lim) soon++; }); if(ok) done++; });
+    const b = document.querySelectorAll('#trStats b');
+    b[0].textContent = cs.length ? `${done}/${ws.length}` : '–'; b[1].textContent = bad; b[2].textContent = soon;
   })();
   // 변경점 요약
   (async () => {

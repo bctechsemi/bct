@@ -12,6 +12,7 @@ const QC_NAV = [
   { key:'changes',     label:'변경점',     href:'./changes.html' },
   { key:'instruments', label:'계측기 관리', href:'./instruments.html' },
   { key:'workers',     label:'작업자 인증', href:'./workers.html' },
+  { key:'training',    label:'교육 훈련',   href:'./training.html' },
   { key:'env',         label:'온습도 관리', href:'./env.html' },
   { key:'5s',          label:'3정5S',     href:'./5s.html' },
 ];

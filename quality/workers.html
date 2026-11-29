@@ -76,6 +76,7 @@ table.mx{border-collapse:separate;border-spacing:0;width:100%;min-width:980px}
         <button class="btn hidden" id="bApproveAll" type="button"></button>
         <button class="btn hidden" id="bWorkers" type="button">작업자 관리</button>
         <button class="btn hidden" id="bSkills" type="button">작업 항목 관리</button>
+        <a class="btn" href="./training.html">교육 훈련</a>
         <button class="btn" id="bPrint" type="button"></button>
       </div>
     </div>
@@ -91,30 +92,51 @@ table.mx{border-collapse:separate;border-spacing:0;width:100%;min-width:980px}
 <script>
 const { sb, esc, icon, toast, fld, nz } = QC;
 const LEVEL = { 0:'미인증', 1:'교육 중 (감독 하 작업)', 2:'단독 작업', 3:'검사 · 승인', 4:'교육자' };
-const BASIS = ['경력 인정','OJT 평가','외부 교육','재평가','조정'];
+const BASIS = ['경력 인정','OJT 평가','외부 교육','기본 교육','재평가','조정'];
 const CATS = ['공통','조립','시험'];
 const SOON_DAYS = 60;
-const st = { workers:[], skills:[], cur:{}, people:{}, profiles:[] };
+const st = { workers:[], skills:[], cur:{}, people:{}, profiles:[], courses:[], tr:[] };
 const key = (w, s) => w + ':' + s;
 const today = () => QC.todayKST();
 const daysTo = d => d ? Math.round((new Date(d + 'T00:00:00+09:00') - new Date(today() + 'T00:00:00+09:00')) / 864e5) : null;
 const who = id => (id && st.people[id]) || '';
 
 async function load(){
-  const [w, s, c, p] = await Promise.all([
+  const [w, s, c, p, co, tr] = await Promise.all([
     sb.from('qc_workers').select('*').order('sort').order('name'),
     sb.from('qc_skills').select('*').order('sort'),
     sb.from('qc_qual_current').select('*'),
     sb.from('profiles').select('id,name,email'),
+    sb.from('qc_courses').select('id,code,name,cycle_months').eq('active', true).eq('category', '기본').eq('required_new', true).order('sort'),
+    sb.from('qc_trainings').select('id,worker_id,course_id,skill_id,topic,trained_on,trainer,result,score,valid_until,status,file_path').neq('status', 'revoked').order('trained_on', { ascending:false }),
   ]);
   if(w.error) return toast(w.error.message, true);
   st.workers = w.data; st.skills = s.data;
   st.cur = {}; (c.data || []).forEach(q => st.cur[key(q.worker_id, q.skill_id)] = q);
   st.profiles = p.data || [];
   st.people = Object.fromEntries(st.profiles.map(x => [x.id, x.name || x.email]));
+  st.courses = co.data || []; st.tr = tr.data || [];
   render();
 }
 const activeWorkers = () => st.workers.filter(w => w.active);
+/* 신입 기본교육 (training.html): 미이수 · 기한 지남 · 60일 이내 과목 */
+function basicState(wid){
+  const out = { miss:[], exp:[], soon:[] };
+  st.courses.forEach(c => {
+    const r = st.tr.find(t => t.worker_id === wid && t.course_id === c.id && t.status === 'approved' && t.result !== '불합격');
+    if(!r) return out.miss.push(c);
+    const d = c.cycle_months ? daysTo(r.valid_until) : null;
+    if(d != null && d < 0) out.exp.push(c); else if(d != null && d <= SOON_DAYS) out.soon.push(c);
+  });
+  return out;
+}
+function basicBadge(wid){
+  if(!st.courses.length) return '';
+  const b = basicState(wid), n = b.miss.length + b.exp.length;
+  const tip = [...b.miss.map(c => c.code + ' 미이수'), ...b.exp.map(c => c.code + ' 재교육 지남'), ...b.soon.map(c => c.code + ' 재교육 임박')].join(', ');
+  const [cls, txt] = n ? ['red', `기본교육 ${n}건`] : b.soon.length ? ['amb', `재교육 ${b.soon.length}건`] : ['grn', '기본교육 완료'];
+  return `<a class="badge ko ${cls}" href="./training.html?w=${wid}" title="${esc(tip || '신입 기본교육 모두 이수')}" style="text-decoration:none;margin-top:4px">${txt}</a>`;
+}
 const activeSkills = () => st.skills.filter(s => s.active).sort((a, b) => CATS.indexOf(a.category) - CATS.indexOf(b.category) || a.sort - b.sort);
 
 function cellState(q){
@@ -150,7 +172,7 @@ function render(){
   h += '</tr></thead><tbody>';
   ws.forEach(w => {
     const lvls = ss.map(s => (st.cur[key(w.id, s.id)] || {}).level || 0);
-    h += `<tr><td class="wk"><b>${esc(w.name)}</b><span>${esc(w.title||'')}</span><small>최고 L${Math.max(...lvls)} · ${esc(w.dept||'')}</small></td>`;
+    h += `<tr><td class="wk"><b>${esc(w.name)}</b><span>${esc(w.title||'')}</span><small>최고 L${Math.max(...lvls)} · ${esc(w.dept||'')}</small>${basicBadge(w.id)}</td>`;
     groups.forEach(([, list]) => list.forEach((s, i) => {
       const c = cellState(st.cur[key(w.id, s.id)]);
       h += `<td class="${i===0?'first':''}"><button type="button" class="cell" data-w="${w.id}" data-s="${s.id}" aria-label="${esc(w.name)} ${esc(s.name)} L${c.lv}"><span class="lv lv${c.lv} ${c.cls}">L${c.lv}</span>${c.tag}</button></td>`;
@@ -165,6 +187,11 @@ async function openCell(wid, sid){
   const w = st.workers.find(x => x.id === wid), s = st.skills.find(x => x.id === sid);
   const { data:hist } = await sb.from('qc_qualifications').select('*').eq('worker_id', wid).eq('skill_id', sid).order('created_at', { ascending:false });
   const cur = st.cur[key(wid, sid)], admin = QC.isAdmin();
+  const trs = st.tr.filter(t => t.worker_id === wid && t.skill_id === sid);
+  const trHtml = trs.map(t => `<div class="hrow"><span class="badge ko ${t.result === '불합격' ? 'red' : 'blu'}">${esc(t.result)}${t.score ? ' ' + esc(t.score) : ''}</span>
+      <span><b>${t.trained_on}</b>${t.trainer ? ' · 교육자 ' + esc(t.trainer) : ''}${t.status === 'pending' ? ' · 승인 대기' : ''}</span><span></span>
+      <div class="m">${esc(t.topic || '기술교육')}${t.file_path ? ` · <a href="#" data-file="${esc(t.file_path)}">증빙</a>` : ''}</div></div>`).join('');
+  const bs = basicState(wid), bMiss = bs.miss.length + bs.exp.length;
   const histHtml = (hist || []).map(q => `<div class="hrow">
       <span class="lv lv${q.level} ${q.status==='pending'?'pend':''}">L${q.level}</span>
       <span><b>${esc(q.basis)}</b> · ${q.status==='approved' ? `승인 ${QC.fmtDate(q.approved_at)} ${esc(who(q.approved_by))}` : q.status==='pending' ? '승인 대기' : '취소됨'}</span>
@@ -172,6 +199,9 @@ async function openCell(wid, sid){
       <div class="m">${esc(q.evidence||'')}${q.evaluator ? ' · 평가자 ' + esc(q.evaluator) : ''}${q.file_path ? ` · <a href="#" data-file="${esc(q.file_path)}">근거 파일</a>` : ''}</div></div>`).join('') || '<div class="empty" style="padding:14px">인증 이력이 없습니다</div>';
   const html = `<div class="skinfo"><b>${esc(s.code)} ${esc(s.name)}</b> (${esc(s.category)}) · 재평가 ${s.cycle_months}개월<br>${esc(s.description||'')}<br>SOP: ${esc(s.sop_refs||'—')}</div>
     <div class="sec-t">이력</div><div class="hist">${histHtml}</div>
+    <div class="sec-t">기술교육 기록 (교육 훈련)</div><div class="hist">${trHtml || '<div class="empty" style="padding:14px">기록이 없습니다</div>'}
+      <a class="btn sm" style="align-self:flex-start" href="./training.html?w=${wid}&skill=${sid}">${icon.plus}기술교육 기록</a></div>
+    ${bMiss ? `<div class="skinfo"><span class="badge red ko">기본교육 미완료</span> ${[...bs.miss, ...bs.exp].map(c => esc(c.code + ' ' + c.name)).join(', ')} — BCT-QP-15에 따라 기본교육을 마친 뒤 L2 이상을 인증합니다.</div>` : ''}
     ${admin ? `<div class="sec-t">새 인증 등록 (관리자 · 저장 즉시 승인)</div><div class="grid2">
       ${fld('level','레벨', cur ? cur.level : 2, {options: [0,1,2,3,4].map(l => [l, `L${l} ${LEVEL[l]}`])})}
       ${fld('basis','근거', 'OJT 평가', {options: BASIS.map(b => [b, b])})}
@@ -183,6 +213,8 @@ async function openCell(wid, sid){
   const f = QC.openModal(`${w.name} ${w.title||''} · ${s.code} ${s.name}`, html, admin ? async fd => {
     const rec = { worker_id: wid, skill_id: sid, level: Number(fd.get('level')), basis: fd.get('basis'), evidence: nz(fd.get('evidence')),
       evaluator: nz(fd.get('evaluator')), valid_until: nz(fd.get('valid_until')), status: 'approved' };
+    if(rec.level >= 2 && bMiss && !confirm(`${w.name}: 신입 기본교육 ${bMiss}건이 미이수(또는 재교육 기한 지남)입니다.
+그래도 L${rec.level}로 등록할까요?`)) return Promise.reject(new Error('기본교육 미완료로 저장을 멈췄습니다'));
     const file = fd.get('file');
     if(file && file.size) rec.file_path = await QC.upload(file, `workers/${wid}`);
     const { error } = await sb.from('qc_qualifications').insert(rec);

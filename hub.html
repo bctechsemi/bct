@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BCT — Business Hub</title>
+<title>BCT - Business Hub</title>
 <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/bctechsemi/bct/refs/heads/main/images/bct_favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -108,8 +108,7 @@ a.prod.qcmod{color:#fff;position:relative;z-index:1}
 .card.c-qc{cursor:pointer}
 .card.c-qc .qc-stretch{position:absolute;inset:0;border-radius:inherit;z-index:0}
 .card.c-qc .qc-stretch:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.card.c-qc .devlist{position:relative;z-index:1;pointer-events:none}
-.card.c-qc .devlist a{pointer-events:auto}
+.card.c-qc .devlist{position:relative;z-index:1}
 a.prod.qcmod .tag{margin-left:4px}
 .prod.next span{font-family:var(--font);text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--mist)}
 /* 좁은 카드용: LIVE 글자 없이 점만 표시 */
@@ -551,6 +550,13 @@ const DEV_PRODUCTS=[
   const live=document.querySelectorAll('.bento a.row').length+DEV_PRODUCTS.length+document.querySelectorAll('.bento a.qcmod .tag.live').length;
   document.getElementById('liveN').textContent=live;
   document.getElementById('liveStat').dataset.count=live;
+  /* 가로로 넘치는 목록은 마우스 휠로도 옆으로 넘깁니다 */
+  document.querySelectorAll('.devlist').forEach(el=>el.addEventListener('wheel',e=>{
+    if(el.scrollWidth<=el.clientWidth||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+    const max=el.scrollWidth-el.clientWidth;
+    if((e.deltaY<0&&el.scrollLeft<=0)||(e.deltaY>0&&el.scrollLeft>=max-1))return;
+    e.preventDefault();el.scrollBy({left:e.deltaY,behavior:'auto'});
+  },{passive:false}));
 })();
 
 /* ---------- count-up ---------- */

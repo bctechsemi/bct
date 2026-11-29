@@ -99,6 +99,7 @@ const ymOf = d => d.slice(0, 7);
 const addM = (ym, k) => { let [y, m] = ym.split('-').map(Number); m += k; while(m < 1){ m += 12; y--; } while(m > 12){ m -= 12; y++; } return `${y}-${pad(m)}`; };
 const endOf = ym => { const [y, m] = ym.split('-').map(Number); return `${ym}-${pad(new Date(y, m, 0).getDate())}`; };
 const asOf = ym => { const e = endOf(ym); return e > TODAY ? TODAY : e; };
+const CAL_ONLINE_FROM = '2026-11';   // 계측기 대장을 Hub로 옮긴 달. 이전 달은 수기 관리 기간
 const months = ym => Array.from({length:6}, (_, i) => addM(ym, i - 5));
 const fmtV = (v, u) => v == null ? '—' : (u === '건' ? String(v) : (Math.round(v * 10) / 10).toFixed(u === '점' ? 1 : 1).replace(/\.0$/, ''));
 
@@ -135,7 +136,13 @@ function calc(code, ym){
   const base = { ym, m, num:null, den:null, v:null, detail:[] , text:null };
   if(ym > ymOf(TODAY)) return base;
   if(code === 'CAL'){
-    const tgt = st.inst.filter(i => i.cal_state !== 'exempt' && i.status !== 'disposed' && (i.created_at || '').slice(0, 10) <= E);
+    // 집계 시작일 = Hub 등록일과 가장 이른 교정일 중 빠른 날 (이관한 과거 교정 기록도 그 달부터 반영)
+    const since = i => { const r = (i.created_at || '').slice(0, 10), cs = st.cals.filter(c => c.instrument_id === i.id).map(c => c.cal_date).sort(); return cs[0] && cs[0] < r ? cs[0] : r; };
+    const tgt = st.inst.filter(i => i.cal_state !== 'exempt' && i.status !== 'disposed' && since(i) <= E);
+    if(ym < CAL_ONLINE_FROM){
+      if(!tgt.length) return Object.assign(base, { text:'수기 관리 기간' });
+      base.note = '수기 관리 기간 · 이관한 교정 기록 기준';
+    }
     let ok = 0;
     tgt.forEach(i => {
       const cs = st.cals.filter(c => c.instrument_id === i.id && c.cal_date <= E);
@@ -185,6 +192,7 @@ function judge(d, c){
   if(c.v == null){
     if(c.text === '이탈 없음' || c.text === '해당 없음') return ['ok', '달성'];
     if(c.text === '점검 없음') return ['miss', '미점검'];
+    if(c.text === '수기 관리 기간') return ['na', '수기 관리'];
     return d.auto ? ['na', '데이터 없음'] : ['input', '입력 필요'];
   }
   if(d.target_value == null) return ['trend', '추세 확인'];
@@ -220,7 +228,7 @@ function render(){
   document.getElementById('grid').innerHTML = rows.map(({ d, c, j }) => `<button type="button" class="kc ${j[0]}" data-code="${d.code}">
       <div class="top"><div><h3>${esc(d.name)}</h3><div class="src">${d.auto ? '자동 집계' : '입력'} · ${esc(d.owner || '')}</div></div><span class="badge ko ${BADGE[j[0]]}">${j[1] || '—'}</span></div>
       <div class="val"><b class="${c.v != null ? '' : 'txt'}">${c.v != null ? fmtV(c.v, d.unit) : (c.text || '—')}</b>${c.v != null ? `<small>${esc(d.unit)}</small>` : ''}<i>목표 ${esc(d.target_text || '')}</i></div>
-      <div class="sub">${c.den != null && d.needs_den ? `${esc(d.num_label || '')} ${c.num} / ${esc(d.den_label || '')} ${c.den}` : ''}${(st.monthly[ym + ':' + d.code] || {}).action ? ' · 조치 기록 있음' : ''}</div>
+      <div class="sub">${c.den != null && d.needs_den ? `${esc(d.num_label || '')} ${c.num} / ${esc(d.den_label || '')} ${c.den}` : ''}${c.note ? ' · ' + esc(c.note) : ''}${c.text === '수기 관리 기간' ? '계측기 대장(수기)으로 관리한 기간 · 온라인 관리는 ' + CAL_ONLINE_FROM + '부터' : ''}${(st.monthly[ym + ':' + d.code] || {}).action ? ' · 조치 기록 있음' : ''}</div>
       ${spark(d)}
     </button>`).join('');
 

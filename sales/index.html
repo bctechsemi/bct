@@ -11,6 +11,13 @@
 <link rel="stylesheet" href="../quality/assets/qc.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
+/* 작업지시 */
+.wo{display:inline-flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 9px;cursor:pointer;color:var(--ink2);font:inherit;font-size:11px;line-height:1.1;white-space:nowrap}
+.wo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wo:hover{border-color:var(--primary);color:var(--primary)}
+.wo.sent{background:var(--grn-bg);border-color:transparent;color:#1E8A5D}
+.wo .d{font-family:var(--mono);font-size:10.5px}
+.tbl td.woc{text-align:center;width:1%}
 .kpi .s{font-family:var(--mono);font-size:12px;color:var(--ink3);margin-top:3px;white-space:nowrap}
 .sumline{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:-6px 0 16px}
 .sumline b{font-family:var(--mono);color:var(--ink);font-weight:700}
@@ -92,8 +99,8 @@ dl.kv dd.pre{white-space:pre-wrap;line-height:1.5}
     <span id="flagChip"></span>
   </div>
   <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th>Job No.</th><th>단계</th><th>고객사</th><th>품명 · 품목 · S/N</th><th class="r">수량</th><th class="r">금액</th><th class="r">이익</th><th>고객 문서</th><th>요청납기</th></tr></thead>
-    <tbody id="tbody"><tr><td colspan="9" class="empty">불러오는 중…</td></tr></tbody>
+    <thead><tr><th>Job No.</th><th>단계</th><th>고객사</th><th>품명 · 품목 · S/N</th><th class="r">수량</th><th class="r">금액</th><th class="r">이익</th><th>고객 문서</th><th>요청납기</th><th style="text-align:center">작업지시</th></tr></thead>
+    <tbody id="tbody"><tr><td colspan="10" class="empty">불러오는 중…</td></tr></tbody>
   </table></div>
   <div class="cards" id="cards"></div>
 </main>
@@ -119,7 +126,7 @@ const FLAGS = {
   noprice: ['단가 미정',   r => !r.cancelled && r.unit_price == null],
   nocost:  ['매입 미확정', r => !r.cancelled && (r.profit_status === '매입 미연결' || r.profit_status === '매입가 미정' || r.flag_negative_margin)],
 };
-const st = { rows:[], cust:'', stage:'open', flag:'', q:'', cur:null, customers:[], items:[], people:{} };
+const st = { rows:[], wo:{}, cust:'', stage:'open', flag:'', q:'', cur:null, customers:[], items:[], people:{} };
 
 const won = n => n == null || n === '' ? '' : Math.round(Number(n)).toLocaleString('ko-KR');
 const qtyf = n => { n = Number(n); return Number.isInteger(n) ? n.toLocaleString('ko-KR') : n.toLocaleString('ko-KR', { maximumFractionDigits:3 }); };
@@ -139,9 +146,14 @@ async function loadRefs(){
   st.people = Object.fromEntries((p.data || []).map(x => [x.id, x.name || (x.email || '').split('@')[0]]));
 }
 async function load(){
-  const { data, error } = await sb.from('sales_job_board').select('*').order('job_no', { ascending:false });
+  const [{ data, error }, w] = await Promise.all([
+    sb.from('sales_job_board').select('*').order('job_no', { ascending:false }),
+    sb.from('work_orders').select('id,job_id,sent_to,sent_at,sent_by').order('sent_at', { ascending:false }),
+  ]);
   if(error) return toast(error.message, true);
+  st.wo = {}; (w.data || []).forEach(x => (st.wo[x.job_id] = st.wo[x.job_id] || []).push(x));
   st.rows = data; render();
+  openFromUrl();
   if(st.cur){ st.rows.find(x => x.id === st.cur) ? openJob(st.cur) : closeDrawer(); }
 }
 
@@ -187,11 +199,11 @@ function render(){
       <td><div class="nm">${esc(r.customer_name)}</div><div class="sub">${esc([r.site, r.requester].filter(Boolean).join(' · '))}</div></td>
       <td><div class="nm">${esc(r.description)}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</td>
       <td class="r amt">${qtyf(r.qty)}</td><td class="r amt">${amt}</td><td class="r">${pf}</td>
-      <td class="docs">${docs}${r.pr_no ? `<br><span>PR ${esc(r.pr_no)}</span>` : ''}</td><td class="dt">${due}</td></tr>`; }).join('')
-    || `<tr><td colspan="9" class="empty">${empty}</td></tr>`;
+      <td class="docs">${docs}${r.pr_no ? `<br><span>PR ${esc(r.pr_no)}</span>` : ''}</td><td class="dt">${due}</td><td class="woc">${woButton(r)}</td></tr>`; }).join('')
+    || `<tr><td colspan="10" class="empty">${empty}</td></tr>`;
   document.getElementById('cards').innerHTML = rows.map(r => `<button type="button" class="icard" data-id="${r.id}"><div class="body">
       <div class="top"><div class="nm">${esc(r.description)}</div>${badge(STAGE_BADGE[r.stage] || 'gry', r.stage)}</div>
-      <div class="meta">${esc(r.job_no)} · ${esc(r.customer_name)} · ${r.unit_price == null ? '단가 미정' : won(r.amount) + '원'}${r.flag_overdue ? ' · 납기 경과' : ''}</div></div></button>`).join('')
+      <div class="meta">${esc(r.job_no)} · ${esc(r.customer_name)} · ${r.unit_price == null ? '단가 미정' : won(r.amount) + '원'}${r.flag_overdue ? ' · 납기 경과' : ''}${woLast(r) ? ' · 작업지시 ' + esc(QC.dateKST(woLast(r).sent_at).slice(5)) : ''}</div></div></button>`).join('')
     || `<div class="empty">${empty}</div>`;
 }
 
@@ -233,6 +245,7 @@ function renderJob(r, docs, pur, dlv, invs, logs){
   dlv.forEach(x => ev.push(x.delivered_on ? { d:x.delivered_on, cls:'sale', t:`납품 ${qtyf(x.qty)}개`, s:x.statement_no ? '거래명세서 ' + x.statement_no : '' }
                                           : { d:x.planned_on, cls:'plan', t:`납품 예정 ${qtyf(x.qty)}개`, s:'' }));
   invs.forEach(x => x.sales_invoices && ev.push({ d:x.sales_invoices.issued_on, cls:'sale', t:'매출 계산서', s:`${won(x.amount)}원${x.sales_invoices.approval_no ? ' · ' + x.sales_invoices.approval_no : ''}` }));
+  (st.wo[r.id] || []).forEach(x => ev.push({ d:QC.dateKST(x.sent_at), cls:'plan', t:'작업지시 발행', s:`${x.sent_to} · ${st.people[x.sent_by] || ''}` }));
   if(r.due_on) ev.push({ d:r.due_on, cls:'due', t:'요청납기', s:r.flag_overdue ? `${daysPast(r.due_on)}일 경과` : '' });
   // 날짜가 없는 기록(이관된 문서·매입 등)은 접수 바로 뒤에 둔다
   ev.forEach((e, i) => { e.k = (e.d || r.issued_on) + (e.d ? '0' : '1') + String(i).padStart(3, '0'); });
@@ -253,6 +266,7 @@ function renderJob(r, docs, pur, dlv, invs, logs){
       <button class="btn sm" type="button" data-a="pur">${icon.plus}매입</button>
       <button class="btn sm" type="button" data-a="dlv">${icon.plus}납품</button>
       <button class="btn sm" type="button" data-a="inv">${icon.plus}매출 계산서</button>
+      <button class="btn sm" type="button" data-a="wo" title="bct@bct1.co.kr로 작업지시 메일 작성">${WO_ICON}작업지시 메일</button>
       <button class="btn sm" type="button" data-a="lot" title="같은 PO·품목으로 다음 납품 묶음 Job을 등록">${icon.plus}다음 묶음 등록</button>
       <button class="btn sm ghost" type="button" data-a="cancel">${r.cancelled ? 'Job 되살리기' : 'Job 취소'}</button>
     </div>
@@ -305,13 +319,14 @@ function renderJob(r, docs, pur, dlv, invs, logs){
   body.querySelector('[data-a=dlv]').onclick = () => dlvForm(r, null, dlv);
   body.querySelector('[data-a=cancel]').onclick = () => toggleCancel(r);
   body.querySelector('[data-a=lot]').onclick = () => nextLot(r);
+  body.querySelector('[data-a=wo]').onclick = () => sendWorkOrder(r);
   body.querySelector('[data-a=inv]').onclick = () => invForm(r, null, invs);
   body.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => invForm(r, invs.find(x => x.invoice_id === b.dataset.inv), invs));
   body.querySelectorAll('[data-pur]').forEach(b => b.onclick = () => purForm(r, pur.find(x => x.id === b.dataset.pur)));
   body.querySelectorAll('[data-dlv]').forEach(b => b.onclick = () => dlvForm(r, dlv.find(x => x.id === b.dataset.dlv), dlv));
   body.querySelectorAll('[data-unlink]').forEach(b => b.onclick = () => unlinkDoc(r, b.dataset.unlink));
 }
-const TBL = { sales_jobs:'Job', purchases:'매입', deliveries:'납품', job_docs:'문서 연결', customer_docs:'고객 문서', invoice_lines:'계산서' };
+const TBL = { work_orders:'작업지시', sales_jobs:'Job', purchases:'매입', deliveries:'납품', job_docs:'문서 연결', customer_docs:'고객 문서', invoice_lines:'계산서' };
 const COL = { qty:'수량', unit_price:'단가', unit_cost:'매입가', amount:'금액', due_on:'요청납기', issued_on:'발행일', description:'품명', serial_no:'S/N', vendor_name:'매입처', delivered_on:'납품일', planned_on:'예정일', cancelled:'취소', cancel_reason:'취소 사유', customer_request:'고객요청사항', sales_note:'영업메모', price_reason:'확인 사유', location:'현재 위치', in_house:'자사', requester:'고객 담당자', statement_no:'거래명세서', ordered_on:'발주일', received_on:'입고일' };
 function logRow(l){
   const who = l.changed_by ? (st.people[l.changed_by] || '알 수 없음') : (l.diff && l.diff.note === '이관' || (l.diff && l.diff.import_ref) ? '이관' : '시스템');
@@ -573,6 +588,58 @@ async function toggleCancel(r){
   toast(rec.cancelled ? '취소했습니다' : '되살렸습니다'); load();
 }
 
+/* ---------- 작업지시 (메일 앱으로 bct@bct1.co.kr) ---------- */
+const WO_TO = 'bct@bct1.co.kr';
+const WO_ICON = '<svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg>';
+const woLast = r => (st.wo && st.wo[r.id] || [])[0];
+function woButton(r){
+  if(r.cancelled) return '';
+  const l = woLast(r);
+  return `<button type="button" class="wo ${l ? 'sent' : ''}" data-wo="${r.id}" title="${l ? '작업지시 발행됨 · ' + esc(QC.fmtDT(l.sent_at)) + ' (다시 보내려면 클릭)' : '작업지시 메일 작성'}">${WO_ICON}${l ? `<span class="d">${esc(QC.dateKST(l.sent_at).slice(5).replace('-', '/'))}</span>` : ''}</button>`;
+}
+function woMail(r){
+  const link = location.origin + location.pathname + '?job=' + encodeURIComponent(r.job_no);
+  const item = [r.cust_item_code, r.oem_code && 'OEM ' + r.oem_code, r.bct_code && 'BCT ' + r.bct_code].filter(Boolean).join(' · ');
+  const subject = `[작업지시] ${r.job_no} · ${r.customer_name} · ${r.description} × ${qtyf(r.qty)}`;
+  const lines = [
+    '제조현장 담당자님, 아래 Job의 작업을 진행해 주세요.', '',
+    `Job No.   : ${r.job_no}${r.lot_no ? ' (납품 묶음 ' + r.lot_no + ')' : ''}`,
+    `고객사    : ${r.customer_name}${r.site ? ' · ' + r.site : ''}`,
+    `PO        : ${r.po_no || '미접수'}${r.pr_no ? ' · PR ' + r.pr_no : ''}`,
+    `품명      : ${r.description}`,
+    item ? `품목      : ${item}` : null,
+    r.serial_no ? `S/N       : ${r.serial_no}` : null,
+    `수량      : ${qtyf(r.qty)}`,
+    `발행일    : ${r.issued_on || ''}`,
+    `요청납기  : ${r.due_on || '미정'}`,
+    r.customer_request ? '' : null, r.customer_request ? '[고객 요청사항]' : null, r.customer_request || null,
+    '', `Order Book: ${link}`,
+    '', `지시자: ${(QC.S.user && (st.people[QC.S.user.id] || QC.S.user.email)) || ''}`,
+  ].filter(x => x !== null);
+  return { subject, body: lines.join('\r\n') };
+}
+async function sendWorkOrder(r){
+  const l = woLast(r);
+  if(l && !confirm(`${r.job_no}은(는) ${QC.fmtDT(l.sent_at)}에 이미 작업지시를 보냈습니다.\n다시 보낼까요?`)) return;
+  const m = woMail(r);
+  try{ await navigator.clipboard.writeText(m.subject + '\r\n\r\n' + m.body); } catch(e){ /* 복사 실패는 무시 */ }
+  location.href = `mailto:${WO_TO}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`;
+  setTimeout(async () => {
+    if(!confirm(`메일 앱에 ${r.job_no} 작업지시 메일을 열었습니다.\n(메일 앱이 열리지 않으면 웹메일에 붙여넣으세요. 내용은 클립보드에 복사되어 있습니다.)\n\n메일을 보냈으면 [확인]을 눌러 작업지시 발행을 기록합니다.`)) return;
+    const { error } = await sb.from('work_orders').insert({ job_id:r.id, sent_to:WO_TO, method:'mailto' });
+    if(error) return toast(friendly(error), true);
+    toast(`${r.job_no} 작업지시 발행을 기록했습니다.`);
+    await load();
+  }, 700);
+}
+/* ?job=BC2600533 링크로 열면 그 Job을 바로 엽니다 (작업지시 메일의 링크) */
+function openFromUrl(){
+  if(st.urlDone) return; st.urlDone = true;
+  const no = new URLSearchParams(location.search).get('job'); if(!no) return;
+  const r = st.rows.find(x => x.job_no === no);
+  if(r) openJob(r.id); else toast(`Job ${no}을(를) 찾지 못했습니다.`, true);
+}
+
 /* ---------- CSV ---------- */
 function exportCsv(){
   const head = ['Job No.','단계','고객사','사이트','발행일','요청납기','품목코드','품명','S/N','구분','수량','단가','금액','매입처','매입 합계','이익','이익 상태','PO','PR','반출번호','고객 담당자','현재 위치','고객요청사항','영업메모','취소 사유'];
@@ -596,7 +663,11 @@ document.getElementById('stSeg').onclick = e => { const b = e.target.closest('bu
 document.getElementById('kpis').onclick = e => { const b = e.target.closest('[data-flag]'); if(!b) return;
   const k = b.dataset.flag; st.flag = st.flag === k || k === 'open' ? '' : k; if(k === 'open') st.stage = 'open'; render(); };
 document.getElementById('flagChip').onclick = e => { if(e.target.closest('#flagX')){ st.flag = ''; render(); } };
-const rowClick = e => { const r = e.target.closest('[data-id]'); if(r) openJob(r.dataset.id); };
+const rowClick = e => {
+  const w = e.target.closest('[data-wo]');
+  if(w){ e.stopPropagation(); const r = st.rows.find(x => x.id === w.dataset.wo); if(r) sendWorkOrder(r); return; }
+  const r = e.target.closest('[data-id]'); if(r) openJob(r.dataset.id);
+};
 document.getElementById('tbody').onclick = rowClick;
 document.getElementById('cards').onclick = rowClick;
 

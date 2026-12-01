@@ -408,7 +408,7 @@
       <div class="section-head">
         <div>
           <h2 data-i18n="ws.title">워크스페이스</h2>
-          <p data-i18n="ws.sub">검사성적서 작성(내부)과 고객 공유(HS HiTek 조회) 두 모듈로 시작합니다.</p>
+          <p data-i18n="ws.sub">검사성적서 작성 · 케이블 출하검사(내부)와 고객 공유(HS HiTek 조회)로 구성됩니다.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Filter">
           <button class="tab active" type="button" data-filter="all" data-i18n="tab.all">전체</button>
@@ -441,6 +441,27 @@
             </div>
           </div>
 
+          <div class="card">
+            <div class="card-top">
+              <div class="card-ic">
+                <svg viewBox="0 0 32 32"><path d="M4 10h5v4H4zM23 18h5v4h-5z"/><path d="M9 12h5c4 0 4 8 9 8"/><path class="ac" d="M13 25.5l2 2 4-4.5"/></svg>
+              </div>
+              <span class="status live">Live</span>
+            </div>
+            <div class="idx">02 · QUALITY</div>
+            <h3 data-i18n="c3.title">케이블 출하검사성적서</h3>
+            <p data-i18n="c3.desc">1차(제조) · 2차(품질) 두 단계로 케이블마다 5개 항목을 판정합니다. 검사 화면에서 최신 Rev 도면을 바로 엽니다.</p>
+            <div class="meta">
+              <span class="chip model">L3 PRIME CABLE</span>
+              <span class="chip" data-i18n="c3.m1">1차 · 2차 검사</span>
+              <span class="chip" data-i18n="c3.m2">도면 뷰어</span>
+            </div>
+            <div class="card-foot">
+              <span class="file">bct_hshitek_cable.html</span>
+              <a class="btn btn-primary" href="bct_hshitek_cable.html"><span data-i18n="btn.open">열기</span><span class="arr" aria-hidden="true">→</span></a>
+            </div>
+          </div>
+
           <div class="card planned">
             <div class="idx">NEXT</div>
             <h3 data-i18n="pl.title">다음 단계 모듈</h3>
@@ -464,7 +485,7 @@
               </div>
               <span class="status live">Live</span>
             </div>
-            <div class="idx">02 · CUSTOMER</div>
+            <div class="idx">03 · CUSTOMER</div>
             <h3 data-i18n="c2.title">검사성적서 고객 공유</h3>
             <p data-i18n="c2.desc">승인된 성적서만 HS HiTek에 공개합니다. 고객은 S/N · 출하일로 찾아 보고 PDF로 내려받습니다.</p>
             <div class="meta">
@@ -549,7 +570,7 @@ var translations = {
     'hero.cta':'워크스페이스 열기','hero.cta2':'진행 흐름 보기',
     'stat.model':'대상 모델','stat.module':'운영 모듈','stat.view':'내부 · 고객 화면',
     'demo.r1':'외관 · 라벨 · S/N','demo.r2':'전기 · 기능 시험','demo.r3':'고객 공유','demo.r3s':'승인 후',
-    'ws.title':'워크스페이스','ws.sub':'검사성적서 작성(내부)과 고객 공유(HS HiTek 조회) 두 모듈로 시작합니다.',
+    'ws.title':'워크스페이스','ws.sub':'검사성적서 작성 · 케이블 출하검사(내부)와 고객 공유(HS HiTek 조회)로 구성됩니다.',
     'tab.all':'전체','tab.internal':'내부용','tab.customer':'고객 공유',
     'grp.internal':'내부용','grp.internalS':'BCT 로그인','grp.customer':'고객 공유','grp.customerS':'HS HiTek · 읽기 전용',
     'st.soon':'준비 중','btn.soon':'준비 중','btn.open':'열기',
@@ -557,6 +578,8 @@ var translations = {
     'c1.m1':'품질팀','c1.m2':'PDF 출력',
     'c2.title':'검사성적서 고객 공유','c2.desc':'승인된 성적서만 HS HiTek에 공개합니다. 고객은 S/N · 출하일로 찾아 보고 PDF로 내려받습니다.',
     'c2.m1':'HS HiTek','c2.m2':'읽기 전용',
+    'c3.title':'케이블 출하검사성적서','c3.desc':'1차(제조) · 2차(품질) 두 단계로 케이블마다 5개 항목을 판정합니다. 검사 화면에서 최신 Rev 도면을 바로 엽니다.',
+    'c3.m1':'1차 · 2차 검사','c3.m2':'도면 뷰어',
     'pl.title':'다음 단계 모듈','pl.desc':'성적서 모듈이 안정되면 순서대로 추가합니다.',
     'pl.1':'PO 관리','pl.2':'생산 진행 · 부적합','pl.3':'도면 관리',
     'md.title':'대상 모델','md.sub':'1차 적용 모델은 L3 PRIME CONTROLLER 한 종입니다. 항목마다 사진을 증빙으로 붙이고, 판정 기준은 HS HiTek 확인 후 개정합니다.',
@@ -582,7 +605,7 @@ var translations = {
     'hero.cta':'Open workspace','hero.cta2':'See the workflow',
     'stat.model':'model in scope','stat.module':'modules','stat.view':'internal + customer views',
     'demo.r1':'Visual · label · S/N','demo.r2':'Electrical · functional test','demo.r3':'Customer sharing','demo.r3s':'after approval',
-    'ws.title':'Workspace','ws.sub':'We start with two modules: report authoring (internal) and report sharing (HS HiTek view).',
+    'ws.title':'Workspace','ws.sub':'Report authoring and cable inspection (internal), plus report sharing (HS HiTek view).',
     'tab.all':'All','tab.internal':'Internal','tab.customer':'Customer',
     'grp.internal':'Internal','grp.internalS':'BCT sign-in','grp.customer':'Customer sharing','grp.customerS':'HS HiTek · read-only',
     'st.soon':'Soon','btn.soon':'Soon','btn.open':'Open',
@@ -590,6 +613,8 @@ var translations = {
     'c1.m1':'Quality team','c1.m2':'PDF export',
     'c2.title':'Customer report sharing','c2.desc':'Only approved reports are published to HS HiTek. The customer finds them by S/N or ship date and downloads a PDF.',
     'c2.m1':'HS HiTek','c2.m2':'Read-only',
+    'c3.title':'Cable inspection report','c3.desc':'Two stages, production then quality, judge 5 items on every cable. The latest-rev drawing opens right in the inspection screen.',
+    'c3.m1':'1st · 2nd inspection','c3.m2':'Drawing viewer',
     'pl.title':'Next modules','pl.desc':'Added in order once the report modules are stable.',
     'pl.1':'PO management','pl.2':'Production · nonconformance','pl.3':'Drawing control',
     'md.title':'Model in scope','md.sub':'Phase one covers a single model, the L3 PRIME CONTROLLER. Every item carries photo evidence; criteria will be revised after HS HiTek review.',

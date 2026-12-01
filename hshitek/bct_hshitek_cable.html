@@ -760,6 +760,73 @@ function fitSheets(){
 }
 window.addEventListener('resize', fitSheets);
 
+/* A4 자동 쪽 나눔 : 한 장에 다 들어가지 않으면 넘친 블록(표는 행 단위)을 '계속' 페이지로 옮기고 쪽 번호를 다시 매긴다.
+   글꼴 대체 · 긴 비고 · 많은 불합격 메모에도 잘리지 않게 하기 위함. 인쇄도 같은 DOM을 쓴다. */
+function shFlow(sh){ return Array.prototype.filter.call(sh.children, function(k){ return !k.classList.contains('sh-foot') && !k.classList.contains('wm') && !k.classList.contains('sh-cont-head'); }); }
+function shOverflow(sh){
+  var sb = sh.getBoundingClientRect(), z = sb.height / (sh.offsetHeight || 1);
+  var foot = sh.querySelector(':scope > .sh-foot'), padB = parseFloat(getComputedStyle(sh).paddingBottom) || 0;
+  var limit = sb.bottom - (padB + (foot ? foot.offsetHeight : 0) + 6) * z, mx = 0;
+  shFlow(sh).forEach(function(k){ mx = Math.max(mx, k.getBoundingClientRect().bottom); });
+  return mx > limit + 0.5;
+}
+function shRows(t){ var b = t.tBodies[0]; return b ? Array.prototype.slice.call(b.rows) : []; }
+function shContFor(sh){
+  var nx = sh.nextElementSibling;
+  if(nx && nx.classList.contains('sheet-cont') && nx.dataset.of === sh.dataset.pid) return nx;
+  var c = document.createElement('section'); c.className = 'sheet sheet-cont'; c.dataset.of = sh.dataset.pid; c.dataset.pid = sh.dataset.pid + 'c';
+  var wm = sh.querySelector(':scope > .wm'); if(wm) c.appendChild(wm.cloneNode(true));
+  var head = document.createElement('div'); head.className = 'sh-mini sh-cont-head';
+  var t = sh.querySelector('.sh-title, .sh-mini .t'), r = sh.querySelector('.sh-no b, .sh-mini .r');
+  head.innerHTML = '<div><div class="t">' + esc(t ? t.textContent.replace(/ \(계속\)$/, '') : '') + ' (계속)</div><div class="sh-en">CONTINUED</div></div><div class="r">' + esc(r ? r.textContent.split('\n')[0] : '') + '</div>';
+  c.appendChild(head);
+  var foot = sh.querySelector(':scope > .sh-foot'); if(foot) c.appendChild(foot.cloneNode(true));
+  sh.parentNode.insertBefore(c, sh.nextSibling);
+  return c;
+}
+function shMoveLast(sh){
+  var flow = shFlow(sh), last = flow[flow.length - 1];
+  if(!last) return false;
+  var splitTable = last.tagName === 'TABLE' && shRows(last).length > 1;
+  if(flow.length < 2 && !splitTable) return false;
+  var c = shContFor(sh), head = c.querySelector(':scope > .sh-cont-head'), first = head.nextElementSibling;
+  if(splitTable){
+    last.dataset.sid = last.dataset.sid || ('t' + Math.random().toString(36).slice(2));
+    var tgt = first && first.tagName === 'TABLE' && first.dataset.splitOf === last.dataset.sid ? first : null;
+    if(!tgt){
+      tgt = last.cloneNode(false); tgt.dataset.splitOf = last.dataset.sid; tgt.removeAttribute('data-sid'); tgt.style.marginTop = '8px';
+      Array.prototype.forEach.call(last.children, function(k){ if(k.tagName === 'COLGROUP' || k.tagName === 'THEAD') tgt.appendChild(k.cloneNode(true)); });
+      tgt.appendChild(document.createElement('tbody'));
+      c.insertBefore(tgt, head.nextSibling);
+    }
+    var rows = shRows(last), tb = tgt.tBodies[0];
+    tb.insertBefore(rows[rows.length - 1], tb.firstChild);
+    rows = shRows(last);
+    while(rows.length > 1 && rows[rows.length - 1].classList.contains('grp')){ tb.insertBefore(rows[rows.length - 1], tb.firstChild); rows = shRows(last); }
+  }else{
+    c.insertBefore(last, head.nextSibling);
+  }
+  return true;
+}
+function paginateSheets(root){
+  var n = 0;
+  Array.prototype.forEach.call(root.querySelectorAll('.sheet'), function(sh){ sh.dataset.pid = 'p' + (n++); });
+  for(var i = 0, guard = 0; i < root.children.length && guard < 400; i++){
+    var sh = root.children[i];
+    while(shOverflow(sh) && guard++ < 400){ if(!shMoveLast(sh)) break; }
+    var nx = sh.nextElementSibling;
+    if(nx && nx.classList.contains('sheet-cont') && nx.dataset.of === sh.dataset.pid){
+      var fl = shFlow(sh), lastEl = fl[fl.length - 1];
+      if(fl.length > 1 && lastEl && lastEl.classList.contains('sh-h')){ var hd = nx.querySelector(':scope > .sh-cont-head'); nx.insertBefore(lastEl, hd.nextSibling); }
+    }
+  }
+  var all = root.querySelectorAll('.sheet');
+  Array.prototype.forEach.call(all, function(sh, k){
+    var sp = sh.querySelector(':scope > .sh-foot > span:last-child'); if(sp) sp.textContent = (k + 1) + ' / ' + all.length;
+  });
+}
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if(S.view === 'edit') renderPreview(); });
+
 /* =====================================================================
    Auth flow
    ===================================================================== */
@@ -1037,6 +1104,7 @@ function renderPreview(){
   var el = document.getElementById('sheets'); if(!el || !S.cur) return;
   el.innerHTML = sheetsHTML(S.cur);
   fitSheets();
+  paginateSheets(el);
 }
 function progress(){
   var n = S.stage, r = S.cur;

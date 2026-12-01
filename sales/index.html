@@ -18,6 +18,8 @@
 .wo.sent{background:var(--grn-bg);border-color:transparent;color:#1E8A5D}
 .wo .d{font-family:var(--mono);font-size:10.5px}
 .tbl td.woc{text-align:center;width:1%}
+.wo-warn{font-size:13px;font-weight:600;color:#A86F1C;background:var(--amb-bg);border-radius:10px;padding:9px 12px;margin-bottom:12px}
+.wo-kv{margin-bottom:14px}
 .kpi .s{font-family:var(--mono);font-size:12px;color:var(--ink3);margin-top:3px;white-space:nowrap}
 .sumline{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:-6px 0 16px}
 .sumline b{font-family:var(--mono);color:var(--ink);font-weight:700}
@@ -148,7 +150,7 @@ async function loadRefs(){
 async function load(){
   const [{ data, error }, w] = await Promise.all([
     sb.from('sales_job_board').select('*').order('job_no', { ascending:false }),
-    sb.from('work_orders').select('id,job_id,sent_to,sent_at,sent_by').order('sent_at', { ascending:false }),
+    sb.from('work_orders').select('id,job_id,sent_to,sent_at,sent_by,note').order('sent_at', { ascending:false }),
   ]);
   if(error) return toast(error.message, true);
   st.wo = {}; (w.data || []).forEach(x => (st.wo[x.job_id] = st.wo[x.job_id] || []).push(x));
@@ -245,7 +247,7 @@ function renderJob(r, docs, pur, dlv, invs, logs){
   dlv.forEach(x => ev.push(x.delivered_on ? { d:x.delivered_on, cls:'sale', t:`납품 ${qtyf(x.qty)}개`, s:x.statement_no ? '거래명세서 ' + x.statement_no : '' }
                                           : { d:x.planned_on, cls:'plan', t:`납품 예정 ${qtyf(x.qty)}개`, s:'' }));
   invs.forEach(x => x.sales_invoices && ev.push({ d:x.sales_invoices.issued_on, cls:'sale', t:'매출 계산서', s:`${won(x.amount)}원${x.sales_invoices.approval_no ? ' · ' + x.sales_invoices.approval_no : ''}` }));
-  (st.wo[r.id] || []).forEach(x => ev.push({ d:QC.dateKST(x.sent_at), cls:'plan', t:'작업지시 발행', s:`${x.sent_to} · ${st.people[x.sent_by] || ''}` }));
+  (st.wo[r.id] || []).forEach(x => ev.push({ d:QC.dateKST(x.sent_at), cls:'plan', t:'작업지시 메일', s:`${x.sent_to} · ${st.people[x.sent_by] || ''}${x.note ? ' · ' + x.note : ''}` }));
   if(r.due_on) ev.push({ d:r.due_on, cls:'due', t:'요청납기', s:r.flag_overdue ? `${daysPast(r.due_on)}일 경과` : '' });
   // 날짜가 없는 기록(이관된 문서·매입 등)은 접수 바로 뒤에 둔다
   ev.forEach((e, i) => { e.k = (e.d || r.issued_on) + (e.d ? '0' : '1') + String(i).padStart(3, '0'); });
@@ -266,7 +268,7 @@ function renderJob(r, docs, pur, dlv, invs, logs){
       <button class="btn sm" type="button" data-a="pur">${icon.plus}매입</button>
       <button class="btn sm" type="button" data-a="dlv">${icon.plus}납품</button>
       <button class="btn sm" type="button" data-a="inv">${icon.plus}매출 계산서</button>
-      <button class="btn sm" type="button" data-a="wo" title="bct@bct1.co.kr로 작업지시 메일 작성">${WO_ICON}작업지시 메일</button>
+      <button class="btn sm" type="button" data-a="wo" title="bct@bct1.co.kr로 작업지시 메일 보내기">${WO_ICON}작업지시 메일</button>
       <button class="btn sm" type="button" data-a="lot" title="같은 PO·품목으로 다음 납품 묶음 Job을 등록">${icon.plus}다음 묶음 등록</button>
       <button class="btn sm ghost" type="button" data-a="cancel">${r.cancelled ? 'Job 되살리기' : 'Job 취소'}</button>
     </div>
@@ -588,49 +590,40 @@ async function toggleCancel(r){
   toast(rec.cancelled ? '취소했습니다' : '되살렸습니다'); load();
 }
 
-/* ---------- 작업지시 (메일 앱으로 bct@bct1.co.kr) ---------- */
+/* ---------- 작업지시 (Resend 자동 발송 → bct@bct1.co.kr) ----------
+   Edge Function send-work-order가 메일을 보내고 work_orders에 기록합니다. 받는 사람은 서버에 고정. */
 const WO_TO = 'bct@bct1.co.kr';
 const WO_ICON = '<svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg>';
 const woLast = r => (st.wo && st.wo[r.id] || [])[0];
 function woButton(r){
   if(r.cancelled) return '';
   const l = woLast(r);
-  return `<button type="button" class="wo ${l ? 'sent' : ''}" data-wo="${r.id}" title="${l ? '작업지시 발행됨 · ' + esc(QC.fmtDT(l.sent_at)) + ' (다시 보내려면 클릭)' : '작업지시 메일 작성'}">${WO_ICON}${l ? `<span class="d">${esc(QC.dateKST(l.sent_at).slice(5).replace('-', '/'))}</span>` : ''}</button>`;
+  return `<button type="button" class="wo ${l ? 'sent' : ''}" data-wo="${r.id}" title="${l ? '작업지시 발송됨 · ' + esc(QC.fmtDT(l.sent_at)) + ' (다시 보내려면 클릭)' : '작업지시 메일 보내기'}">${WO_ICON}${l ? `<span class="d">${esc(QC.dateKST(l.sent_at).slice(5).replace('-', '/'))}</span>` : ''}</button>`;
 }
-function woMail(r){
-  const link = location.origin + location.pathname + '?job=' + encodeURIComponent(r.job_no);
-  const item = [r.cust_item_code, r.oem_code && 'OEM ' + r.oem_code, r.bct_code && 'BCT ' + r.bct_code].filter(Boolean).join(' · ');
-  const subject = `[작업지시] ${r.job_no} · ${r.customer_name} · ${r.description} × ${qtyf(r.qty)}`;
-  const lines = [
-    '제조현장 담당자님, 아래 Job의 작업을 진행해 주세요.', '',
-    `Job No.   : ${r.job_no}${r.lot_no ? ' (납품 묶음 ' + r.lot_no + ')' : ''}`,
-    `고객사    : ${r.customer_name}${r.site ? ' · ' + r.site : ''}`,
-    `PO        : ${r.po_no || '미접수'}${r.pr_no ? ' · PR ' + r.pr_no : ''}`,
-    `품명      : ${r.description}`,
-    item ? `품목      : ${item}` : null,
-    r.serial_no ? `S/N       : ${r.serial_no}` : null,
-    `수량      : ${qtyf(r.qty)}`,
-    `발행일    : ${r.issued_on || ''}`,
-    `요청납기  : ${r.due_on || '미정'}`,
-    r.customer_request ? '' : null, r.customer_request ? '[고객 요청사항]' : null, r.customer_request || null,
-    '', `Order Book: ${link}`,
-    '', `지시자: ${(QC.S.user && (st.people[QC.S.user.id] || QC.S.user.email)) || ''}`,
-  ].filter(x => x !== null);
-  return { subject, body: lines.join('\r\n') };
-}
-async function sendWorkOrder(r){
-  const l = woLast(r);
-  if(l && !confirm(`${r.job_no}은(는) ${QC.fmtDT(l.sent_at)}에 이미 작업지시를 보냈습니다.\n다시 보낼까요?`)) return;
-  const m = woMail(r);
-  try{ await navigator.clipboard.writeText(m.subject + '\r\n\r\n' + m.body); } catch(e){ /* 복사 실패는 무시 */ }
-  location.href = `mailto:${WO_TO}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`;
-  setTimeout(async () => {
-    if(!confirm(`메일 앱에 ${r.job_no} 작업지시 메일을 열었습니다.\n(메일 앱이 열리지 않으면 웹메일에 붙여넣으세요. 내용은 클립보드에 복사되어 있습니다.)\n\n메일을 보냈으면 [확인]을 눌러 작업지시 발행을 기록합니다.`)) return;
-    const { error } = await sb.from('work_orders').insert({ job_id:r.id, sent_to:WO_TO, method:'mailto' });
-    if(error) return toast(friendly(error), true);
-    toast(`${r.job_no} 작업지시 발행을 기록했습니다.`);
+function sendWorkOrder(r){
+  if(r.cancelled) return toast('취소된 Job에는 작업지시를 보낼 수 없습니다.', true);
+  const sent = st.wo[r.id] || [];
+  const kv = (k, v) => `<dt>${k}</dt><dd>${esc(v)}</dd>`;
+  QC.openModal(`${r.job_no} 작업지시 메일`, `
+    ${sent.length ? `<div class="wo-warn">이미 ${sent.length}번 보냈습니다 · 마지막 ${esc(QC.fmtDT(sent[0].sent_at))} (${esc(st.people[sent[0].sent_by] || '')})</div>` : ''}
+    <dl class="kv wo-kv">
+      ${kv('받는 사람', WO_TO)}
+      ${kv('Job', r.job_no + (r.lot_no ? ' · 묶음 ' + r.lot_no : ''))}
+      ${kv('고객사 · PO', r.customer_name + ' · ' + (r.po_no ? 'PO ' + r.po_no : 'PO 미접수'))}
+      ${kv('품명', r.description)}
+      ${kv('수량 · 요청납기', qtyf(r.qty) + ' · ' + (r.due_on || '미정'))}
+    </dl>
+    ${fld('note', '지시 메모 (선택)', '', { area:true, full:true, hint:'현장에 전할 말이 있으면 적으세요. 고객 요청사항은 자동으로 들어갑니다.' })}`,
+  async fd => {
+    const { data, error } = await sb.functions.invoke('send-work-order', { body:{ job_id:r.id, note:nz(fd.get('note')) } });
+    if(error){
+      let msg = error.message;
+      try{ const j = await error.context.json(); if(j && j.error) msg = j.error; } catch(e){ /* 본문 없음 */ }
+      throw new Error('보내지 못했습니다: ' + msg);
+    }
+    toast(data && data.warning ? data.warning : `${r.job_no} 작업지시를 ${WO_TO}로 보냈습니다.`, !!(data && data.warning));
     await load();
-  }, 700);
+  }, { ok: sent.length ? '다시 보내기' : '보내기' });
 }
 /* ?job=BC2600533 링크로 열면 그 Job을 바로 엽니다 (작업지시 메일의 링크) */
 function openFromUrl(){

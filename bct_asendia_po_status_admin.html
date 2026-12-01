@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Gowun+Batang:wght@400;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script>
 /* Theme (shared with index.html via the same storage key). Applied before first paint. */
@@ -378,6 +379,18 @@ function clayChart(k){
     display:flex; align-items:center; padding:0 14px; white-space:nowrap; font-size:13.5px; color:var(--steel);
     background:var(--surface-card); border:1px solid var(--hairline); border-left:none; border-radius:0 var(--r-lg) var(--r-lg) 0;
   }
+
+  /* Order Book import dialog */
+  .ob-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .ob-chip{ padding:6px 14px; border-radius:var(--r-full); background:var(--surface-card); font-size:13px; color:var(--charcoal); }
+  .ob-chip b{ font-family:var(--font-head); font-size:15px; margin-left:4px; color:var(--ink-deep); }
+  .ob-table table.table td{ white-space:normal; vertical-align:top; text-align:left; }
+  .ob-diff div{ line-height:1.6; }
+  .ob-k{ font-family:var(--font-mono); font-size:10.5px; letter-spacing:.06em; color:var(--steel); text-transform:uppercase; }
+  .ob-arr{ color:var(--steel); }
+  .ob-skip{ margin-top:14px; padding:12px 16px; border-radius:var(--r-lg); background:var(--surface-soft); font-size:12.5px; }
+  .ob-skip ul{ margin:6px 0 0; padding-left:18px; }
+  .ob-note{ padding:16px 18px; border-radius:var(--r-lg); background:var(--surface-card); font-size:14px; }
 </style>
 </head>
 <body>
@@ -889,7 +902,8 @@ function renderForbiddenScreen(){
 
 function renderHeader(){
   const registerBtn = state.section==='po'
-    ? '<button class="btn btn-primary" onclick="openModal()">+ 신규 PO 등록</button>'
+    ? '<button class="btn btn-ghost" onclick="openObImport()" title="BCT Business Hub Order Book의 아센디아 Job을 가져옵니다">⇣ Order Book 가져오기</button>' +
+      '<button class="btn btn-primary" onclick="openModal()">+ 신규 PO 등록</button>'
     : '<button class="btn btn-primary" onclick="openNcmModal()">+ 신규 부적합 등록</button>';
   const tabs = '<div class="section-tabs">' +
       '<button class="section-tab ' + (state.section==='po'?'active':'') + '" onclick="setSection(\'po\')">PO 현황</button>' +
@@ -1529,6 +1543,215 @@ function syncTableScrollbars(){
   });
 }
 
+/* ================================================================
+   Order Book (BCT Business Hub) -> PO 현황 가져오기
+   - Order Book이 수주 정보의 기준입니다. 아센디아 Job만 읽어 와서 po_status에 반영합니다.
+   - 덮어쓰는 것: 발주번호·구분·발행일·납기·ERP코드·품목·수량·단가·금액·납품일·계산서일
+   - 건드리지 않는 것: 완료수량, 부품별 진행률, 부적합(NCM), Order Book에 없는 지난 기록
+   - Hub 로그인은 같은 주소(hub.bct1.co.kr)의 저장값 'bct-hub-auth'를 그대로 씁니다.
+   ================================================================ */
+const HUB_SB_URL = 'https://xvwmmwgevyvuqskudvst.supabase.co';
+const HUB_SB_KEY = 'sb_publishable_YwuQ7HuxRB8IKZfrJv-I-w_JDRobdDC';
+const ASENDIA_CUSTOMER_CODE = '142-81-09833';
+let hubClient = null;
+function getHubClient(){
+  if(!hubClient && window.supabase && window.supabase.createClient){
+    hubClient = window.supabase.createClient(HUB_SB_URL, HUB_SB_KEY, {
+      auth: { persistSession:true, autoRefreshToken:true, storageKey:'bct-hub-auth' }
+    });
+  }
+  return hubClient;
+}
+/* ERP코드 앞자리로 구분을 정합니다 (2026-12-01 합의): MC=가공, OS·OL=서비스, LB=상용품 */
+function categoryFromErp(code){
+  const p = String(code || '').slice(0,2).toUpperCase();
+  return p==='MC' ? 'machined' : (p==='OS' || p==='OL') ? 'services' : p==='LB' ? 'commercials' : null;
+}
+const OB_FIELDS = [
+  ['po_number','발주번호'], ['po_category','구분'], ['po_date','발행일'], ['asendia_nbd','납기(NBD)'],
+  ['erp_code_asendia','ERP코드'], ['ordered_item','품목명'], ['oem_code','OEM Code'], ['bct_code','BCT Code'],
+  ['ordered_set','발주수량'], ['unit_price','단가'], ['total_amount','합계금액'],
+  ['delivery_date','납품일'], ['invoice_date','계산서일']
+];
+const OB_NUMERIC = { ordered_set:1, unit_price:1, total_amount:1 };
+
+function obSame(key, a, b){
+  if(OB_NUMERIC[key]) return a!=null && b!=null && Number(a)===Number(b);
+  return String(a==null?'':a) === String(b==null?'':b);
+}
+function obShow(key, v){
+  if(v==null || v==='') return '—';
+  if(key==='unit_price' || key==='total_amount') return won(v);
+  if(key==='ordered_set') return Number(v).toLocaleString('ko-KR');
+  if(key==='po_category') return ({machined:'Machined', services:'Services', commercials:'Commercials'})[v] || v;
+  return String(v);
+}
+
+/* Order Book Job -> po_status 값 (null = Order Book에 값이 없으니 기존 값을 그대로 둠) */
+function obJobToRow(j){
+  const item = j.sales_items || {};
+  const docs = (j.job_docs || []).map(x=>x.customer_docs).filter(Boolean);
+  const po = docs.find(d=>d.doc_type==='PO');
+  const delivered = (j.deliveries || []).map(d=>d.delivered_on).filter(Boolean).sort().pop() || null;
+  const invoiced = (j.invoice_lines || []).map(l=>l.sales_invoices && l.sales_invoices.issued_on).filter(Boolean).sort().pop() || null;
+  return {
+    job_no: j.job_no, lot_no: j.lot_no,
+    row: {
+      po_number: po ? po.doc_no : null,
+      po_category: categoryFromErp(item.cust_item_code),
+      po_date: j.issued_on || null,
+      asendia_nbd: j.due_on || null,
+      erp_code_asendia: item.cust_item_code || null,
+      ordered_item: j.description || item.description || null,
+      oem_code: item.oem_code || null,
+      bct_code: item.bct_code || null,
+      ordered_set: j.qty!=null ? Number(j.qty) : null,
+      unit_price: j.unit_price!=null ? Number(j.unit_price) : null,
+      total_amount: j.amount!=null ? Number(j.amount) : null,
+      delivery_date: delivered,
+      invoice_date: invoiced
+    }
+  };
+}
+
+function openObImport(){
+  state.obImport = { open:true, loading:true, error:'', needLogin:false, plan:null, applying:false };
+  render();
+  buildObImportPlan();
+}
+function closeObImport(){ state.obImport = null; render(); }
+
+async function buildObImportPlan(){
+  const ui = state.obImport;
+  try{
+    const client = getHubClient();
+    if(!client) throw new Error('Order Book 연결 라이브러리를 불러오지 못했습니다. 페이지를 새로고침해 주세요.');
+    const { data: sess } = await client.auth.getSession();
+    if(!sess || !sess.session){ ui.loading = false; ui.needLogin = true; render(); return; }
+
+    const { data: jobs, error } = await client.from('sales_jobs')
+      .select('job_no,lot_no,issued_on,due_on,description,qty,unit_price,amount,cancelled,' +
+              'sales_items(cust_item_code,description,oem_code,bct_code),' +
+              'job_docs(customer_docs(doc_type,doc_no)),deliveries(delivered_on),' +
+              'invoice_lines(sales_invoices(issued_on))')
+      .eq('customer_code', ASENDIA_CUSTOMER_CODE)
+      .order('job_no');
+    if(error) throw new Error(error.message);
+
+    /* 최신 po_status 를 다시 읽어서 비교합니다 */
+    const res = await fetch(TABLE_URL + '?select=*&order=id.asc', { headers: sbHeaders() });
+    if(!res.ok){ const t = await res.text(); throw new Error('HTTP ' + res.status + ' ' + t.slice(0,180)); }
+    const recs = await res.json();
+
+    const plan = { inserts:[], updates:[], same:[], skipped:[] };
+    const byJob = {}; recs.forEach(r=>{ if(r.order_book_job_no) byJob[r.order_book_job_no] = r; });
+    const claimed = new Set(recs.filter(r=>r.order_book_job_no).map(r=>r.id));
+
+    const obRows = (jobs || []).filter(j=>!j.cancelled).map(obJobToRow);
+    /* 같은 발주·품목 안에서는 묶음 순번(lot) 순서대로 기존 행(오래된 id부터)에 짝을 맞춥니다 */
+    obRows.sort((a,b)=> String(a.row.po_number).localeCompare(String(b.row.po_number)) ||
+                        String(a.row.erp_code_asendia).localeCompare(String(b.row.erp_code_asendia)) ||
+                        (a.lot_no||0)-(b.lot_no||0) || a.job_no.localeCompare(b.job_no));
+
+    obRows.forEach(ob=>{
+      const r = ob.row;
+      if(!r.erp_code_asendia){ plan.skipped.push({ job_no:ob.job_no, item:r.ordered_item, why:'ERP코드 없음 (발주현황 대상 아님)' }); return; }
+      if(!r.po_number){ plan.skipped.push({ job_no:ob.job_no, item:r.ordered_item, why:'Order Book에 PO 문서가 연결되지 않음' }); return; }
+      if(!r.po_category){ plan.skipped.push({ job_no:ob.job_no, item:r.ordered_item, why:'ERP코드로 구분을 정할 수 없음 (' + r.erp_code_asendia + ')' }); return; }
+
+      let rec = byJob[ob.job_no];
+      if(!rec){
+        rec = recs.find(x=>!claimed.has(x.id) && x.po_number===r.po_number && x.erp_code_asendia===r.erp_code_asendia);
+        if(rec) claimed.add(rec.id);
+      }
+      if(!rec){
+        plan.inserts.push({ job_no:ob.job_no, row:Object.assign({}, r, {
+          customer:'ASENDIA', serial_number:null, completed_set:0, order_book_job_no:ob.job_no }) });
+        return;
+      }
+      const patch = {}; const diffs = [];
+      OB_FIELDS.forEach(([k,label])=>{
+        if(r[k]==null) return;                       /* Order Book에 값이 없으면 기존 값 유지 */
+        if(!obSame(k, rec[k], r[k])){ patch[k] = r[k]; diffs.push({ label, from:obShow(k, rec[k]), to:obShow(k, r[k]) }); }
+      });
+      if(rec.order_book_job_no !== ob.job_no){ patch.order_book_job_no = ob.job_no; if(!diffs.length) diffs.push({ label:'Job No. 연결', from:'—', to:ob.job_no }); }
+      if(Object.keys(patch).length) plan.updates.push({ id:rec.id, job_no:ob.job_no, po:r.po_number, erp:r.erp_code_asendia, patch, diffs });
+      else plan.same.push({ id:rec.id, job_no:ob.job_no });
+    });
+
+    ui.plan = plan; ui.loading = false; render();
+  } catch(e){
+    ui.loading = false; ui.error = e.message; render();
+  }
+}
+
+async function applyObImport(){
+  const ui = state.obImport; if(!ui || !ui.plan || ui.applying) return;
+  ui.applying = true; render();
+  let ok = 0; const fails = [];
+  for(const u of ui.plan.updates){
+    try{
+      const res = await fetch(TABLE_URL + '?id=eq.' + u.id, { method:'PATCH', headers: sbHeaders({ 'Prefer':'return=minimal' }), body: JSON.stringify(u.patch) });
+      if(!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await res.text()).slice(0,120));
+      ok++;
+    } catch(e){ fails.push(u.job_no + ': ' + e.message); }
+  }
+  for(const n of ui.plan.inserts){
+    try{
+      const res = await fetch(TABLE_URL, { method:'POST', headers: sbHeaders({ 'Prefer':'return=minimal' }), body: JSON.stringify(n.row) });
+      if(!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await res.text()).slice(0,120));
+      ok++;
+    } catch(e){ fails.push(n.job_no + ': ' + e.message); }
+  }
+  state.obImport = null;
+  await loadRecords();
+  if(fails.length){ alert('Order Book 가져오기: ' + ok + '건 반영, ' + fails.length + '건 실패\n\n' + fails.join('\n')); }
+  else showToast('Order Book에서 ' + ok + '건을 반영했습니다.');
+}
+
+function renderObImport(){
+  const ui = state.obImport; if(!ui || !ui.open) return '';
+  let body;
+  if(ui.loading){
+    body = '<div class="empty-note">Order Book을 읽고 비교하는 중입니다…</div>';
+  } else if(ui.needLogin){
+    body = '<div class="ob-note">Order Book을 읽으려면 같은 브라우저에서 <b>BCT Business Hub</b>에 먼저 로그인해야 합니다.</div>' +
+      '<div class="modal-foot"><button class="btn btn-ghost" onclick="closeObImport()">닫기</button>' +
+      '<a class="btn btn-primary" href="hub.html" target="_blank" rel="noopener" style="text-decoration:none">Hub 로그인 열기</a>' +
+      '<button class="btn btn-ghost" onclick="openObImport()">다시 확인</button></div>';
+    return obWrap(body);
+  } else if(ui.error){
+    body = '<div class="field-error show">' + escAttrText(ui.error) + '</div>';
+  } else {
+    const p = ui.plan;
+    const chips = '<div class="ob-chips">' +
+      '<span class="ob-chip">신규 <b>' + p.inserts.length + '</b></span>' +
+      '<span class="ob-chip">변경 <b>' + p.updates.length + '</b></span>' +
+      '<span class="ob-chip">일치 <b>' + p.same.length + '</b></span>' +
+      '<span class="ob-chip">제외 <b>' + p.skipped.length + '</b></span></div>';
+    const upd = p.updates.map(u=>'<tr><td class="num">' + u.job_no + '</td><td>' + escAttrText(u.po) + '</td><td>' + escAttrText(u.erp) + '</td><td class="ob-diff">' +
+      u.diffs.map(d=>'<div><span class="ob-k">' + d.label + '</span> ' + escAttrText(d.from) + ' <span class="ob-arr">→</span> <b>' + escAttrText(d.to) + '</b></div>').join('') + '</td></tr>').join('');
+    const ins = p.inserts.map(n=>'<tr><td class="num">' + n.job_no + '</td><td>' + escAttrText(n.row.po_number) + '</td><td>' + escAttrText(n.row.erp_code_asendia) + '</td><td class="ob-diff"><div><b>신규 행</b> · ' +
+      escAttrText(n.row.ordered_item) + ' · ' + obShow('ordered_set', n.row.ordered_set) + ' × ' + won(n.row.unit_price) + '</div></td></tr>').join('');
+    const skp = p.skipped.map(s=>'<li><span class="num">' + s.job_no + '</span> ' + escAttrText(s.item || '') + ' — ' + escAttrText(s.why) + '</li>').join('');
+    body = chips +
+      ((ins || upd) ? '<div class="table-wrap ob-table"><div class="table-scroll" style="max-height:46vh"><table class="table" style="min-width:0"><thead><tr><th>Job No.</th><th>발주번호</th><th>ERP코드</th><th>반영 내용</th></tr></thead><tbody>' + ins + upd + '</tbody></table></div></div>'
+                    : '<div class="empty-note">반영할 변경이 없습니다. PO 현황이 Order Book과 같습니다.</div>') +
+      (skp ? '<div class="ob-skip"><div class="ob-k">제외된 Job</div><ul>' + skp + '</ul></div>' : '') +
+      '<p class="form-hint">완료수량·부품 진행률·부적합(NCM)은 바뀌지 않습니다. Order Book에 없는 지난 발주는 그대로 남습니다.</p>';
+  }
+  const canApply = ui.plan && (ui.plan.inserts.length + ui.plan.updates.length) > 0 && !ui.applying;
+  return obWrap(body +
+    '<div class="modal-foot"><button class="btn btn-ghost" onclick="closeObImport()">' + (ui.plan ? '취소' : '닫기') + '</button>' +
+    (ui.plan ? '<button class="btn btn-primary" ' + (canApply ? '' : 'disabled') + ' onclick="applyObImport()">' + (ui.applying ? '반영하는 중…' : '반영하기') + '</button>' : '') + '</div>');
+}
+function obWrap(inner){
+  return '<div class="modal-overlay" onclick="if(event.target===this) closeObImport()"><div class="modal-card" style="max-width:860px">' +
+    '<div class="modal-head"><h2>Order Book에서 가져오기</h2><button class="modal-close" onclick="closeObImport()">✕</button></div>' +
+    '<p class="form-hint" style="margin:-6px 0 16px">BCT Business Hub Order Book의 아센디아 Job을 PO 현황과 비교합니다. 확인 후 <b>반영하기</b>를 눌러야 저장됩니다.</p>' +
+    inner + '</div></div>';
+}
+
 function render(){
   const active = document.activeElement;
   const activeId = active && active.id ? active.id : null;
@@ -1565,7 +1788,7 @@ function render(){
         pageHead +
         bodyContent +
       '</div>' +
-      (isPo ? renderModal() : renderNcmModal()) +
+      (isPo ? renderModal() + renderObImport() : renderNcmModal()) +
       (state.toast ? '<div class="toast">' + state.toast + '</div>' : '');
   }
 

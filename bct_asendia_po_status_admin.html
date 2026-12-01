@@ -391,6 +391,22 @@ function clayChart(k){
   .ob-skip{ margin-top:14px; padding:12px 16px; border-radius:var(--r-lg); background:var(--surface-soft); font-size:12.5px; }
   .ob-skip ul{ margin:6px 0 0; padding-left:18px; }
   .ob-note{ padding:16px 18px; border-radius:var(--r-lg); background:var(--surface-card); font-size:14px; }
+
+  /* 모델 일괄 등록 */
+  .mb-steps{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .mb-step{ padding:18px 20px; border-radius:var(--r-lg); background:var(--surface-card); }
+  .mb-step h3{ font-family:var(--font-head); font-size:18px; margin:4px 0 6px; color:var(--ink-deep); }
+  .mb-step p{ font-size:13px; color:var(--charcoal); margin:0 0 14px; line-height:1.55; }
+  .mb-file{ position:relative; overflow:hidden; cursor:pointer; }
+  .mb-file input{ position:absolute; inset:0; opacity:0; cursor:pointer; }
+  .mb-file-name{ font-family:var(--font-mono); font-size:11.5px; }
+  .mb-tag{ display:inline-block; margin-top:4px; padding:1px 8px; border-radius:var(--r-full); font-size:10.5px; background:var(--surface-soft); color:var(--charcoal); }
+  .mb-tag.mb-new{ background:var(--clay-mint, #A4D4C5); color:#1A3A3A; }
+  .mb-tag.mb-err{ background:var(--clay-pink, #FF4D8B); color:#fff; }
+  .mb-tag.mb-same{ opacity:.7; }
+  .mb-msg{ margin-top:4px; font-size:11.5px; color:var(--steel); }
+  .mb-msg-err{ color:var(--clay-pink, #D6336C); font-weight:600; }
+  @media (max-width:640px){ .mb-steps{ grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -902,7 +918,8 @@ function renderForbiddenScreen(){
 
 function renderHeader(){
   const registerBtn = state.section==='po'
-    ? '<button class="btn btn-ghost" onclick="openObImport()" title="BCT Business Hub Order Book의 아센디아 Job을 가져옵니다">⇣ Order Book 가져오기</button>' +
+    ? '<button class="btn btn-ghost" onclick="openModelImport()" title="엑셀 템플릿으로 품목 마스터·구성품·Order Book 품목을 등록합니다">⇅ 모델 등록(xlsx)</button>' +
+      '<button class="btn btn-ghost" onclick="openObImport()" title="BCT Business Hub Order Book의 아센디아 Job을 가져옵니다">⇣ Order Book 가져오기</button>' +
       '<button class="btn btn-primary" onclick="openModal()">+ 신규 PO 등록</button>'
     : '<button class="btn btn-primary" onclick="openNcmModal()">+ 신규 부적합 등록</button>';
   const tabs = '<div class="section-tabs">' +
@@ -1752,6 +1769,374 @@ function obWrap(inner){
     inner + '</div></div>';
 }
 
+/* ===== 모델 일괄 등록 (xlsx 템플릿) =====
+   템플릿을 내려받아 한 줄에 모델 하나씩 적어 올리면
+   품목 마스터(item_master) · 구성 컴포넌트(set_components) · Order Book 품목(sales_items)에 반영합니다.
+   빈 칸은 "기존 값 유지"입니다. 구성품 칸을 하나라도 적으면 그 모델의 구성은 적은 그대로 바뀝니다(0 = 제외). */
+const MB_SHEET = '모델등록';
+const MB_FIXED = [
+  ['erp',   'ERP코드 *'],
+  ['item',  '품목명 *'],
+  ['oem',   'OEM코드'],
+  ['bct',   'BCT코드'],
+  ['price', '단가'],
+  ['ob',    'Order Book 등록(Y)']
+];
+const MB_DEFAULT_COMPONENTS = ['Main_Amp','Pre_Amp','Driver','Exciter','Splitter','Combiner','Sensor','Saw_Filter','LPF','RDET'];
+const MB_CAT_LABEL = { machined:'가공', services:'외주용역', commercials:'상용/부자재' };
+
+function mbNormHead(h){ return String(h == null ? '' : h).replace(/[\s*]/g,'').replace(/\(Y\)$/i,'').toLowerCase(); }
+const MB_FIXED_KEYS = {};
+MB_FIXED.forEach(([k, label]) => { MB_FIXED_KEYS[mbNormHead(label)] = k; });
+MB_FIXED_KEYS['erp코드asendia'] = 'erp'; MB_FIXED_KEYS['erpcode'] = 'erp'; MB_FIXED_KEYS['ordereditem'] = 'item';
+MB_FIXED_KEYS['oemcode'] = 'oem'; MB_FIXED_KEYS['bctcode'] = 'bct'; MB_FIXED_KEYS['unitprice'] = 'price'; MB_FIXED_KEYS['orderbook'] = 'ob';
+
+function mbText(v){ return v == null ? '' : String(v).trim(); }
+function mbNum(v){
+  const s = mbText(v).replace(/[,\s₩원]/g,'');
+  if(s === '') return null;
+  const n = Number(s);
+  return isFinite(n) ? n : NaN;
+}
+function mbYes(v){ return /^(y|yes|o|예|네|1|true|등록)$/i.test(mbText(v)); }
+function mbBomText(b){
+  const keys = Object.keys(b || {});
+  return keys.length ? keys.map(k => k + '×' + b[k]).join(', ') : '없음';
+}
+
+/* rows: 시트를 [헤더, ...값] 2차원 배열로 읽은 것.
+   ctx: { items:[item_master], bom:[set_components], hubItems:[sales_items] | null(로그인 안 됨) } */
+function buildModelPlan(aoa, ctx){
+  const out = { rows:[], errors:0, newCount:0, changeCount:0, sameCount:0, newComponents:[] };
+  if(!aoa || !aoa.length){ out.fatal = '시트가 비어 있습니다.'; return out; }
+  const head = aoa[0].map(h => mbText(h));
+  const cols = head.map(h => {
+    const k = MB_FIXED_KEYS[mbNormHead(h)];
+    return k ? { fixed:k } : (h ? { comp:h } : null);
+  });
+  if(!cols.some(c => c && c.fixed === 'erp')){ out.fatal = '"ERP코드" 열을 찾지 못했습니다. 내려받은 템플릿의 머리글을 그대로 써 주세요.'; return out; }
+
+  const itemBy = {}; (ctx.items || []).forEach(i => { itemBy[i.erp_code_asendia] = i; });
+  const bomBy = {}; (ctx.bom || []).forEach(b => { (bomBy[b.erp_code_asendia] = bomBy[b.erp_code_asendia] || {})[b.component] = Number(b.unit_quantity); });
+  const known = {}; MB_DEFAULT_COMPONENTS.forEach(c => known[c] = 1); (ctx.bom || []).forEach(b => known[b.component] = 1);
+  const hubBy = {}; (ctx.hubItems || []).forEach(h => { hubBy[h.cust_item_code] = h; });
+  const seen = {};
+  const newComp = {};
+
+  for(let r = 1; r < aoa.length; r++){
+    const line = aoa[r] || [];
+    if(!line.some(v => mbText(v) !== '')) continue;
+    const v = {}; const comps = {};
+    cols.forEach((c, i) => {
+      if(!c) return;
+      if(c.fixed) v[c.fixed] = line[i];
+      else if(mbText(line[i]) !== '') comps[c.comp] = line[i];
+    });
+    const code = mbText(v.erp).toUpperCase();
+    const row = { line:r+1, code, errors:[], warnings:[], itemDiffs:[], itemPatch:null, isNew:false, bom:null, ob:null };
+    out.rows.push(row);
+
+    if(!code){ row.errors.push('ERP코드가 비어 있습니다.'); continue; }
+    if(seen[code]){ row.errors.push(seen[code] + '행과 ERP코드가 겹칩니다.'); continue; }
+    seen[code] = row.line;
+    row.cat = categoryFromErp(code);
+    if(!row.cat) row.warnings.push('ERP코드 앞자리(MC·OS·OL·LB)로 구분을 정할 수 없습니다. PO 등록 때 구분을 직접 고르세요.');
+
+    const cur = itemBy[code];
+    row.isNew = !cur;
+    const item = mbText(v.item), oem = mbText(v.oem), bct = mbText(v.bct);
+    const price = mbNum(v.price);
+    if(price !== null && (isNaN(price) || price < 0)) row.errors.push('단가 "' + mbText(v.price) + '"는 숫자가 아닙니다.');
+    if(row.isNew && !item) row.errors.push('새 모델은 품목명이 필요합니다.');
+    row.item = item || (cur && cur.ordered_item) || '';
+
+    /* 품목 마스터: 적은 칸만 바꿉니다 */
+    const patch = {};
+    const want = { ordered_item:item, oem_code:oem, bct_code:bct };
+    Object.keys(want).forEach(k => { if(want[k] && (!cur || mbText(cur[k]) !== want[k])) patch[k] = want[k]; });
+    if(price !== null && !isNaN(price) && (!cur || cur.unit_price == null || Number(cur.unit_price) !== price)) patch.unit_price = price;
+    const LBL = { ordered_item:'품목명', oem_code:'OEM', bct_code:'BCT', unit_price:'단가' };
+    Object.keys(patch).forEach(k => row.itemDiffs.push({ label:LBL[k], from: cur ? (k==='unit_price' ? won(cur[k]) : (cur[k] || '—')) : '', to: k==='unit_price' ? won(patch[k]) : patch[k] }));
+    if(Object.keys(patch).length) row.itemPatch = patch;
+
+    /* 구성 컴포넌트: 하나라도 적었으면 적은 그대로 */
+    if(Object.keys(comps).length){
+      const after = {};
+      Object.keys(comps).forEach(c => {
+        const q = mbNum(comps[c]);
+        if(q === null) return;
+        if(isNaN(q) || q < 0) { row.errors.push(c + ' 수량 "' + mbText(comps[c]) + '"는 0 이상의 숫자여야 합니다.'); return; }
+        if(q > 0){ after[c] = q; if(!known[c]) newComp[c] = 1; }
+      });
+      const before = bomBy[code] || {};
+      const changed = Object.keys(before).length !== Object.keys(after).length || Object.keys(after).some(c => before[c] !== after[c]);
+      if(changed) row.bom = { before, after, removed: Object.keys(before).filter(c => !(c in after)) };
+      if(Object.keys(after).length && row.cat && row.cat !== 'services') row.warnings.push('구성 컴포넌트는 보통 외주용역(OS) 모델에만 씁니다.');
+    }
+
+    /* Order Book 품목 */
+    if(mbYes(v.ob)){
+      if(ctx.hubItems == null){
+        row.ob = { action:'login' };
+        row.warnings.push('Hub에 로그인하지 않아 Order Book 등록은 건너뜁니다.');
+      } else {
+        const h = hubBy[code];
+        const desc = row.item;
+        const obOem = oem || (cur && cur.oem_code) || '';
+        const obBct = bct || (cur && cur.bct_code) || '';
+        if(!h){
+          if(!desc) row.errors.push('Order Book 등록에는 품목명이 필요합니다.');
+          row.ob = { action:'insert', payload:{ customer_code:ASENDIA_CUSTOMER_CODE, cust_item_code:code, description:desc, oem_code:obOem || null, bct_code:obBct || null } };
+        } else {
+          const p = {}; const d = [];
+          if(desc && mbText(h.description) !== desc){ p.description = desc; d.push({ label:'품목명', from:h.description || '—', to:desc }); }
+          if(obOem && mbText(h.oem_code) !== obOem){ p.oem_code = obOem; d.push({ label:'OEM', from:h.oem_code || '—', to:obOem }); }
+          if(obBct && mbText(h.bct_code) !== obBct){ p.bct_code = obBct; d.push({ label:'BCT', from:h.bct_code || '—', to:obBct }); }
+          row.ob = Object.keys(p).length ? { action:'update', payload:p, diffs:d } : { action:'same' };
+        }
+      }
+    }
+  }
+
+  out.newComponents = Object.keys(newComp);
+  out.newComponents.forEach(c => out.rows.forEach(row => { if(row.bom && c in row.bom.after) row.warnings.push('"' + c + '"는 처음 쓰는 컴포넌트 이름입니다. 철자를 확인하세요 (예: Main_Amp, Saw_Filter).'); }));
+  out.rows.forEach(row => {
+    row.hasWork = !row.errors.length && !!(row.itemPatch || row.bom || (row.ob && (row.ob.action === 'insert' || row.ob.action === 'update')));
+    if(row.errors.length) out.errors++;
+    else if(row.isNew) out.newCount++;
+    else if(row.hasWork) out.changeCount++;
+    else out.sameCount++;
+  });
+  return out;
+}
+
+/* ---------- 데이터 읽기 ---------- */
+async function mbFetchJson(url){
+  const res = await fetch(url, { headers: sbHeaders() });
+  if(!res.ok) throw new Error('읽기 실패 (' + res.status + ')');
+  return res.json();
+}
+async function mbLoadContext(){
+  const [items, bom] = await Promise.all([
+    mbFetchJson(ITEM_MASTER_URL + '?select=*&order=erp_code_asendia.asc'),
+    mbFetchJson(SET_COMPONENTS_URL + '?select=erp_code_asendia,component,unit_quantity&order=id.asc')
+  ]);
+  let hubItems = null;
+  try{
+    const client = getHubClient();
+    if(client){
+      const { data: sess } = await client.auth.getSession();
+      if(sess && sess.session){
+        const { data, error } = await client.from('sales_items').select('cust_item_code,description,oem_code,bct_code').eq('customer_code', ASENDIA_CUSTOMER_CODE);
+        if(!error) hubItems = data || [];
+      }
+    }
+  } catch(e){ hubItems = null; }
+  return { items, bom, hubItems };
+}
+
+/* ---------- 템플릿 내려받기 ---------- */
+async function downloadModelTemplate(){
+  const ui = state.mbImport;
+  if(typeof XLSX === 'undefined'){ alert('엑셀 라이브러리를 아직 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.'); return; }
+  try{
+    if(ui){ ui.busy = '템플릿을 만드는 중…'; render(); }
+    const ctx = await mbLoadContext();
+    const comps = MB_DEFAULT_COMPONENTS.slice();
+    ctx.bom.forEach(b => { if(comps.indexOf(b.component) < 0) comps.push(b.component); });
+    const head = MB_FIXED.map(f => f[1]).concat(comps);
+    const widths = [12, 40, 26, 14, 12, 18].concat(comps.map(() => 11)).map(w => ({ wch:w }));
+
+    const wsNew = XLSX.utils.aoa_to_sheet([head]);
+    wsNew['!cols'] = widths;
+
+    const bomBy = {}; ctx.bom.forEach(b => { (bomBy[b.erp_code_asendia] = bomBy[b.erp_code_asendia] || {})[b.component] = Number(b.unit_quantity); });
+    const hubSet = {}; (ctx.hubItems || []).forEach(h => hubSet[h.cust_item_code] = 1);
+    const existing = [head].concat(ctx.items.map(i => {
+      const b = bomBy[i.erp_code_asendia] || {};
+      return [i.erp_code_asendia, i.ordered_item || '', i.oem_code || '', i.bct_code || '', i.unit_price == null ? '' : Number(i.unit_price), hubSet[i.erp_code_asendia] ? 'Y' : '']
+        .concat(comps.map(c => b[c] == null ? '' : b[c]));
+    }));
+    const wsOld = XLSX.utils.aoa_to_sheet(existing);
+    wsOld['!cols'] = widths;
+
+    const guide = [
+      ['아센디아 모델 일괄 등록 — 작성 방법'],
+      [''],
+      ['1', '"' + MB_SHEET + '" 시트에 한 줄에 모델 하나씩 적습니다. 머리글(1행)은 바꾸지 마세요.'],
+      ['2', 'ERP코드는 꼭 적습니다. 앞자리로 구분이 정해집니다: MC = 가공, OS·OL = 외주용역, LB = 상용/부자재.'],
+      ['3', '새 모델은 품목명이 꼭 필요합니다. 단가는 숫자만 적습니다 (예: 520000).'],
+      ['4', '이미 있는 모델을 적으면 수정입니다. 빈 칸은 기존 값을 그대로 둡니다.'],
+      ['5', '구성 컴포넌트(Main_Amp 이후 열)는 세트 1개에 들어가는 수량입니다. 한 칸이라도 적으면 그 모델의 구성은 적은 그대로 바뀝니다. 0 = 그 컴포넌트 제외. 모두 비워 두면 구성은 바뀌지 않습니다.'],
+      ['6', '목록에 없는 컴포넌트는 맨 오른쪽에 열을 하나 더 만들고 머리글에 이름을 적습니다 (예: Isolator).'],
+      ['7', '"Order Book 등록(Y)" 칸에 Y를 적으면 BCT Business Hub Order Book의 아센디아 품목에도 등록합니다. 같은 브라우저에서 Hub에 로그인되어 있어야 합니다.'],
+      ['8', '비슷한 모델을 바탕으로 만들 때는 "기존모델" 시트에서 줄을 복사해 붙여넣고 ERP코드·품목명·수량만 고치면 됩니다.'],
+      ['9', '올리면 먼저 미리보기로 바뀌는 내용을 보여 줍니다. "반영하기"를 눌러야 저장됩니다.']
+    ];
+    const wsGuide = XLSX.utils.aoa_to_sheet(guide);
+    wsGuide['!cols'] = [{ wch:4 }, { wch:120 }];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, wsNew, MB_SHEET);
+    XLSX.utils.book_append_sheet(wb, wsOld, '기존모델');
+    XLSX.utils.book_append_sheet(wb, wsGuide, '작성방법');
+    XLSX.writeFile(wb, '아센디아_모델등록_템플릿.xlsx');
+  } catch(e){
+    alert('템플릿을 만들지 못했습니다: ' + e.message);
+  } finally {
+    if(state.mbImport){ state.mbImport.busy = ''; render(); }
+  }
+}
+
+/* ---------- 업로드 · 미리보기 ---------- */
+function openModelImport(){ state.mbImport = { open:true, stage:'start', busy:'', error:'', plan:null, ctx:null, fileName:'', results:null }; render(); }
+function closeModelImport(){
+  const done = state.mbImport && state.mbImport.stage === 'done';
+  state.mbImport = null; render();
+  if(done) loadItemMaster();
+}
+
+async function onModelFile(input){
+  const file = input && input.files && input.files[0];
+  if(!file) return;
+  const ui = state.mbImport;
+  ui.fileName = file.name; ui.error = ''; ui.busy = '파일을 읽고 비교하는 중…'; render();
+  try{
+    if(typeof XLSX === 'undefined') throw new Error('엑셀 라이브러리를 아직 불러오지 못했습니다. 잠시 후 다시 올려 주세요.');
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type:'array' });
+    const name = wb.SheetNames.indexOf(MB_SHEET) >= 0 ? MB_SHEET : wb.SheetNames[0];
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], { header:1, defval:'', raw:true, blankrows:false });
+    const ctx = await mbLoadContext();
+    const plan = buildModelPlan(aoa, ctx);
+    if(plan.fatal) throw new Error(plan.fatal);
+    if(!plan.rows.length) throw new Error('"' + name + '" 시트에 적힌 모델이 없습니다.');
+    ui.ctx = ctx; ui.plan = plan; ui.sheet = name; ui.stage = 'plan';
+  } catch(e){
+    ui.error = e.message;
+  }
+  ui.busy = ''; render();
+}
+
+async function mbSend(url, method, body, prefer){
+  const res = await fetch(url, { method, headers: sbHeaders(prefer ? { 'Prefer': prefer } : { 'Prefer':'return=minimal' }), body: body ? JSON.stringify(body) : undefined });
+  if(!res.ok){
+    let msg = res.status + '';
+    try{ const j = await res.json(); msg = j.message || j.hint || msg; } catch(e){}
+    throw new Error(msg);
+  }
+}
+
+async function applyModelImport(){
+  const ui = state.mbImport; if(!ui || !ui.plan) return;
+  ui.stage = 'applying'; render();
+  const results = [];
+  const hub = getHubClient();
+  for(const row of ui.plan.rows){
+    if(row.errors.length || !row.hasWork) continue;
+    const r = { code:row.code, done:[], failed:[] };
+    const enc = encodeURIComponent(row.code);
+    try{
+      if(row.itemPatch){
+        if(row.isNew) await mbSend(ITEM_MASTER_URL, 'POST', Object.assign({ erp_code_asendia:row.code }, row.itemPatch));
+        else await mbSend(ITEM_MASTER_URL + '?erp_code_asendia=eq.' + enc, 'PATCH', Object.assign({ updated_at:new Date().toISOString() }, row.itemPatch));
+        r.done.push(row.isNew ? '품목 마스터 등록' : '품목 마스터 수정');
+      }
+      if(row.bom){
+        if(row.bom.removed.length){
+          const list = row.bom.removed.map(c => '"' + String(c).replace(/"/g,'\\"') + '"').join(',');
+          await mbSend(SET_COMPONENTS_URL + '?erp_code_asendia=eq.' + enc + '&component=in.(' + encodeURIComponent(list) + ')', 'DELETE');
+        }
+        const ups = Object.keys(row.bom.after).map(c => ({ erp_code_asendia:row.code, component:c, unit_quantity:row.bom.after[c] }));
+        if(ups.length) await mbSend(SET_COMPONENTS_URL + '?on_conflict=erp_code_asendia,component', 'POST', ups, 'resolution=merge-duplicates,return=minimal');
+        r.done.push('구성 컴포넌트');
+      }
+    } catch(e){ r.failed.push('품목 마스터: ' + e.message); }
+    if(row.ob && (row.ob.action === 'insert' || row.ob.action === 'update')){
+      try{
+        if(!hub) throw new Error('Hub 연결 없음');
+        const q = row.ob.action === 'insert'
+          ? hub.from('sales_items').insert(row.ob.payload)
+          : hub.from('sales_items').update(row.ob.payload).eq('customer_code', ASENDIA_CUSTOMER_CODE).eq('cust_item_code', row.code);
+        const { error } = await q;
+        if(error) throw new Error(error.message);
+        r.done.push(row.ob.action === 'insert' ? 'Order Book 등록' : 'Order Book 수정');
+      } catch(e){ r.failed.push('Order Book: ' + e.message); }
+    }
+    results.push(r);
+  }
+  ui.results = results; ui.stage = 'done'; render();
+}
+
+function renderModelImport(){
+  const ui = state.mbImport; if(!ui || !ui.open) return '';
+  const busy = ui.busy ? '<div class="empty-note">' + escAttrText(ui.busy) + '</div>' : '';
+  const err = ui.error ? '<div class="field-error show">' + escAttrText(ui.error) + '</div>' : '';
+  let body = '';
+  if(ui.stage === 'start'){
+    body = err + busy +
+      '<div class="mb-steps">' +
+        '<div class="mb-step"><div class="ob-k">1단계</div><h3>템플릿 내려받기</h3>' +
+          '<p>지금 등록된 모델과 구성품이 "기존모델" 시트에 들어 있어 복사해 고치기 쉽습니다.</p>' +
+          '<button class="btn btn-ghost" onclick="downloadModelTemplate()">⇣ 템플릿 내려받기</button></div>' +
+        '<div class="mb-step"><div class="ob-k">2단계</div><h3>작성한 파일 올리기</h3>' +
+          '<p>"' + MB_SHEET + '" 시트를 읽어 바뀌는 내용을 먼저 보여 드립니다.</p>' +
+          '<label class="btn btn-primary mb-file">⇡ xlsx 파일 선택<input type="file" accept=".xlsx,.xls" onchange="onModelFile(this)"></label></div>' +
+      '</div>' +
+      '<p class="form-hint">빈 칸은 기존 값을 그대로 둡니다. 구성품 칸을 하나라도 적으면 그 모델의 구성은 적은 그대로 바뀌고, 0은 제외입니다.</p>' +
+      '<div class="modal-foot"><button class="btn btn-ghost" onclick="closeModelImport()">닫기</button></div>';
+  } else if(ui.stage === 'plan' || ui.stage === 'applying'){
+    const p = ui.plan;
+    const chips = '<div class="ob-chips">' +
+      '<span class="ob-chip">신규 <b>' + p.newCount + '</b></span>' +
+      '<span class="ob-chip">변경 <b>' + p.changeCount + '</b></span>' +
+      '<span class="ob-chip">동일 <b>' + p.sameCount + '</b></span>' +
+      '<span class="ob-chip">오류 <b>' + p.errors + '</b></span>' +
+      '<span class="ob-chip mb-file-name">' + escAttrText(ui.fileName) + '</span></div>';
+    const trs = p.rows.map(row => {
+      const tag = row.errors.length ? '<span class="mb-tag mb-err">오류</span>' : row.isNew ? '<span class="mb-tag mb-new">신규</span>' : row.hasWork ? '<span class="mb-tag">변경</span>' : '<span class="mb-tag mb-same">동일</span>';
+      const item = row.isNew && row.itemPatch
+        ? '<div><b>' + escAttrText(row.item) + '</b></div>' + row.itemDiffs.filter(d => d.label !== '품목명').map(d => '<div><span class="ob-k">' + d.label + '</span> ' + escAttrText(d.to) + '</div>').join('')
+        : row.itemDiffs.length ? row.itemDiffs.map(d => '<div><span class="ob-k">' + d.label + '</span> ' + escAttrText(d.from) + ' <span class="ob-arr">→</span> <b>' + escAttrText(d.to) + '</b></div>').join('')
+        : '<span class="ob-arr">' + escAttrText(row.item || '—') + '</span>';
+      const bom = row.bom
+        ? (Object.keys(row.bom.before).length ? '<div class="ob-arr">' + escAttrText(mbBomText(row.bom.before)) + '</div><div>→ <b>' + escAttrText(mbBomText(row.bom.after)) + '</b></div>' : '<b>' + escAttrText(mbBomText(row.bom.after)) + '</b>')
+        : '<span class="ob-arr">그대로</span>';
+      const ob = !row.ob ? '<span class="ob-arr">—</span>'
+        : row.ob.action === 'insert' ? '<b>등록</b>'
+        : row.ob.action === 'update' ? row.ob.diffs.map(d => '<div><span class="ob-k">' + d.label + '</span> → <b>' + escAttrText(d.to) + '</b></div>').join('')
+        : row.ob.action === 'same' ? '<span class="ob-arr">이미 같음</span>' : '<span class="ob-arr">로그인 필요</span>';
+      const notes = row.errors.map(e => '<div class="mb-msg mb-msg-err">' + escAttrText(e) + '</div>').join('') +
+                    row.warnings.map(w => '<div class="mb-msg">' + escAttrText(w) + '</div>').join('');
+      return '<tr><td class="num">' + escAttrText(row.code || '(' + row.line + '행)') + '<div>' + tag + '</div></td>' +
+        '<td style="white-space:nowrap">' + (row.cat ? MB_CAT_LABEL[row.cat] : '—') + '</td>' +
+        '<td class="ob-diff">' + item + notes + '</td><td class="ob-diff">' + bom + '</td><td class="ob-diff">' + ob + '</td></tr>';
+    }).join('');
+    const loginNote = ui.ctx && ui.ctx.hubItems == null && p.rows.some(r => r.ob)
+      ? '<div class="ob-skip">Order Book 등록(Y)이 적힌 줄이 있지만 Hub에 로그인되어 있지 않습니다. <a href="hub.html" target="_blank" rel="noopener">Hub에 로그인</a>한 뒤 파일을 다시 올리면 함께 등록됩니다.</div>' : '';
+    const work = p.rows.filter(r => r.hasWork).length;
+    body = chips +
+      '<div class="table-wrap ob-table"><div class="table-scroll" style="max-height:50vh"><table class="table" style="min-width:0"><thead><tr><th>ERP코드</th><th>구분</th><th>품목 마스터</th><th>구성 컴포넌트</th><th>Order Book</th></tr></thead><tbody>' + trs + '</tbody></table></div></div>' +
+      loginNote +
+      '<p class="form-hint">오류가 있는 줄은 저장하지 않습니다. 파일을 고쳐 다시 올려도 됩니다.</p>' +
+      '<div class="modal-foot"><button class="btn btn-ghost" onclick="openModelImport()">다른 파일</button>' +
+      '<button class="btn btn-primary" ' + (work && ui.stage !== 'applying' ? '' : 'disabled') + ' onclick="applyModelImport()">' + (ui.stage === 'applying' ? '반영하는 중…' : work + '개 모델 반영하기') + '</button></div>';
+  } else if(ui.stage === 'done'){
+    const ok = ui.results.filter(r => !r.failed.length).length;
+    body = '<div class="ob-chips"><span class="ob-chip">완료 <b>' + ok + '</b></span><span class="ob-chip">실패 <b>' + (ui.results.length - ok) + '</b></span></div>' +
+      '<div class="table-wrap ob-table"><div class="table-scroll" style="max-height:50vh"><table class="table" style="min-width:0"><thead><tr><th>ERP코드</th><th>결과</th></tr></thead><tbody>' +
+      ui.results.map(r => '<tr><td class="num">' + escAttrText(r.code) + '</td><td class="ob-diff">' +
+        (r.done.length ? '<div>' + escAttrText(r.done.join(' · ')) + '</div>' : '') +
+        r.failed.map(f => '<div class="mb-msg mb-msg-err">' + escAttrText(f) + '</div>').join('') + '</td></tr>').join('') +
+      '</tbody></table></div></div>' +
+      '<div class="modal-foot"><button class="btn btn-primary" onclick="closeModelImport()">닫기</button></div>';
+  }
+  return '<div class="modal-overlay" onclick="if(event.target===this) closeModelImport()"><div class="modal-card" style="max-width:980px">' +
+    '<div class="modal-head"><h2>모델 일괄 등록</h2><button class="modal-close" onclick="closeModelImport()">✕</button></div>' +
+    '<p class="form-hint" style="margin:-6px 0 16px">품목 마스터 · 구성 컴포넌트 · Order Book 품목을 엑셀 한 장으로 등록하거나 고칩니다.</p>' +
+    body + '</div></div>';
+}
+
 function render(){
   const active = document.activeElement;
   const activeId = active && active.id ? active.id : null;
@@ -1788,7 +2173,7 @@ function render(){
         pageHead +
         bodyContent +
       '</div>' +
-      (isPo ? renderModal() + renderObImport() : renderNcmModal()) +
+      (isPo ? renderModal() + renderObImport() + renderModelImport() : renderNcmModal()) +
       (state.toast ? '<div class="toast">' + state.toast + '</div>' : '');
   }
 

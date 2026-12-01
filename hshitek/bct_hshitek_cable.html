@@ -1,0 +1,1618 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>케이블 출하검사성적서 · BCT × HS HiTek</title>
+<link rel="icon" type="image/png" href="https://raw.githubusercontent.com/bctechsemi/bct/refs/heads/main/images/bct_favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Gowun+Batang:wght@400;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+(function(){
+  try{ document.documentElement.setAttribute('data-theme', localStorage.getItem('bct_hub_theme') === 'dark' ? 'dark' : 'light'); }catch(e){}
+})();
+</script>
+<style>
+  /* ===== Tokens : same as OPS Hub index.html ===== */
+  :root{
+    --primary:#024ad8; --primary-pressed:#0e3191; --primary-soft:#c9e0fc; --on-primary:#ffffff;
+    --ink:#1a1a1a; --charcoal:#3d3d3d; --graphite:#636363;
+    --canvas:#ffffff; --paper:#ffffff; --cloud:#f7f7f7; --fog:#e8e8e8; --steel:#c2c2c2;
+    --hairline:#e8e8e8; --hairline-strong:#c2c2c2;
+    --slab:#1a1a1a; --slab-2:#292929; --on-slab:#ffffff; --on-slab-muted:#c2c2c2; --slab-accent:#296ef9;
+    --ok:#1f7a4d; --ok-soft:#dcefe4; --ng:#c1443c; --ng-soft:#f8e1df;
+    --lift:0 2px 8px rgba(26,26,26,.08);
+    --float:0 8px 24px rgba(26,26,26,.12);
+    --font-head:'KIMM', 'Google Sans', 'Gowun Batang', sans-serif;
+    --font-en:'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-ko:'Google Sans', 'Gowun Batang', serif;
+    --font-mono:'JetBrains Mono', 'Gowun Batang', ui-monospace, monospace;
+    --font-text:var(--font-en);
+    --r-xs:2px; --r-sm:3px; --r-md:4px; --r-lg:8px; --r-xl:16px; --r-pill:9999px;
+  }
+  :root[lang="ko"]{ --font-text:var(--font-ko); }
+  :root[data-theme="dark"]{
+    --primary:#296ef9; --primary-pressed:#5b8ffb; --primary-soft:#1b2f57; --on-primary:#ffffff;
+    --ink:#f2f2f2; --charcoal:#cfcfcf; --graphite:#a3a3a3;
+    --canvas:#111111; --paper:#1b1b1b; --cloud:#161616; --fog:#262626; --steel:#4a4a4a;
+    --hairline:#2a2a2a; --hairline-strong:#444444;
+    --slab:#000000; --slab-2:#1b1b1b;
+    --ok:#5cc28d; --ok-soft:#173326; --ng:#f08178; --ng-soft:#3a1d1b;
+    --lift:0 2px 8px rgba(0,0,0,.5);
+    --float:0 8px 24px rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--canvas); color:var(--ink); font-family:var(--font-text); font-size:16px; line-height:1.4; -webkit-font-smoothing:antialiased; min-height:100vh; display:flex; flex-direction:column; }
+  :root[lang="ko"] p, :root[lang="ko"] h1, :root[lang="ko"] h2, :root[lang="ko"] h3{ word-break:keep-all; }
+  button, input, select, textarea{ font:inherit; color:inherit; }
+  a{ color:inherit; }
+  ::selection{ background:var(--primary-soft); color:var(--ink); }
+  :focus-visible{ outline:2px solid var(--primary); outline-offset:2px; }
+  .mono{ font-family:var(--font-mono) !important; }
+  .wrap{ max-width:1600px; margin:0 auto; width:100%; padding:0 clamp(16px,3vw,40px); }
+
+  /* utility + nav (Hub) */
+  .utility{ background:var(--slab); color:var(--on-slab); font-size:14px; }
+  .utility .wrap{ height:36px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .utility .u-left{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .utility .u-left span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .u-dot{ width:6px; height:6px; border-radius:50%; background:var(--slab-accent); flex:0 0 auto; }
+  .u-right{ font-family:var(--font-mono); font-size:12px; color:var(--on-slab-muted); white-space:nowrap; display:flex; gap:14px; align-items:center; }
+  .u-right a{ color:var(--on-slab-muted); text-decoration:none; }
+  .u-right a:hover{ color:var(--on-slab); }
+  .nav{ background:var(--canvas); border-bottom:1px solid var(--hairline); position:sticky; top:0; z-index:20; }
+  .nav .wrap{ height:64px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .nav-brand{ display:flex; align-items:center; gap:14px; text-decoration:none; flex:0 0 auto; }
+  .nav-brand img{ height:34px; width:auto; display:block; }
+  :root[data-theme="dark"] .nav-brand img{ filter:brightness(0) invert(1); }
+  .nav-brand .x{ font-size:14px; color:var(--graphite); }
+  .nav-brand .cust{ font-family:var(--font-en); font-size:16px; font-weight:600; }
+  .nav-links{ display:flex; align-items:center; gap:4px; }
+  .nav-link{ position:relative; padding:8px 16px; font-size:16px; height:64px; display:flex; align-items:center; background:none; border:none; cursor:pointer; color:var(--ink); }
+  .nav-link::after{ content:''; position:absolute; left:16px; right:16px; bottom:0; height:2px; background:transparent; }
+  .nav-link:hover::after, .nav-link.active::after{ background:var(--primary); }
+  .nav-right{ display:flex; align-items:center; gap:8px; flex:0 0 auto; }
+  .icon-btn{ width:40px; height:40px; border-radius:var(--r-md); border:1px solid var(--hairline-strong); background:var(--canvas); color:var(--ink); display:grid; place-items:center; cursor:pointer; padding:0; }
+  .icon-btn:hover{ border-color:var(--ink); }
+  .icon-btn svg{ width:18px; height:18px; }
+  .icon-btn .i-sun{ display:none; }
+  :root[data-theme="dark"] .icon-btn .i-sun{ display:block; }
+  :root[data-theme="dark"] .icon-btn .i-moon{ display:none; }
+  .lang-toggle{ display:flex; border:1px solid var(--hairline-strong); border-radius:var(--r-md); overflow:hidden; height:40px; }
+  .lang-btn{ font-family:var(--font-en) !important; font-size:12.6px; font-weight:700; letter-spacing:.126px; padding:0 14px; border:none; background:var(--canvas); color:var(--graphite); cursor:pointer; }
+  .lang-btn + .lang-btn{ border-left:1px solid var(--hairline-strong); }
+  .lang-btn.active{ background:var(--ink); color:var(--canvas); }
+  @media (max-width:1023px){ .nav-links{ display:none; } }
+
+  /* buttons (Hub) */
+  .btn{ display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; padding:0 18px; border-radius:var(--r-md); font-family:var(--font-en) !important; font-size:13px; font-weight:600; letter-spacing:.7px; text-transform:uppercase; text-decoration:none; cursor:pointer; border:1px solid transparent; white-space:nowrap; transition:background .15s, color .15s, border-color .15s; background:none; }
+  :root[lang="ko"] .btn{ font-family:var(--font-ko) !important; letter-spacing:.2px; }
+  .btn-primary{ background:var(--primary); color:var(--on-primary); }
+  .btn-primary:hover{ background:var(--primary-pressed); }
+  .btn-outline{ color:var(--ink); border-color:var(--ink); }
+  .btn-outline:hover{ background:var(--ink); color:var(--canvas); }
+  .btn-ghost{ color:var(--ink); border-color:var(--hairline-strong); }
+  .btn-ghost:hover{ border-color:var(--ink); }
+  .btn-danger{ color:var(--ng); border-color:var(--ng); }
+  .btn-danger:hover{ background:var(--ng); color:#fff; }
+  .btn:disabled, .btn[aria-disabled="true"]{ background:var(--fog); color:var(--graphite); border-color:var(--fog); cursor:not-allowed; }
+  .btn-sm{ height:32px; padding:0 12px; font-size:12px; }
+
+  /* status / judge pills */
+  .status{ display:inline-flex; align-items:center; gap:6px; font-family:var(--font-en); font-size:12px; font-weight:700; letter-spacing:.1px; border-radius:var(--r-sm); padding:4px 8px; line-height:1; text-transform:uppercase; white-space:nowrap; }
+  :root[lang="ko"] .status{ font-family:var(--font-ko); }
+  .status::before{ content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .st-draft{ background:var(--fog); color:var(--charcoal); }
+  .st-submitted{ background:var(--primary-soft); color:var(--primary); }
+  :root[data-theme="dark"] .st-submitted{ color:#cfe0ff; }
+  .st-approved, .j-pass{ background:var(--ok-soft); color:var(--ok); }
+  .j-fail{ background:var(--ng-soft); color:var(--ng); }
+  .j-na{ background:var(--fog); color:var(--charcoal); }
+  .j-open{ background:transparent; color:var(--graphite); border:1px dashed var(--hairline-strong); }
+  .j-open::before{ display:none; }
+
+  /* page head */
+  main{ flex:1; }
+  .page-head{ padding:40px 0 24px; display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .page-head h1{ font-family:var(--font-head); font-weight:700; font-size:clamp(30px,3.4vw,42px); line-height:1.05; letter-spacing:-0.015em; margin:0; }
+  .page-head p{ margin:10px 0 0; color:var(--charcoal); max-width:60ch; }
+  .eyebrow{ font-family:var(--font-mono); font-size:12px; font-weight:600; letter-spacing:.12em; color:var(--graphite); margin-bottom:10px; text-transform:uppercase; }
+
+  /* list */
+  .band{ background:var(--cloud); padding:32px 0 64px; min-height:60vh; }
+  .toolbar{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:20px; }
+  .tabs{ display:flex; gap:8px; flex-wrap:wrap; }
+  .tab{ border:1px solid var(--hairline-strong); background:var(--paper); color:var(--ink); border-radius:var(--r-pill); padding:7px 18px; font-size:15px; font-weight:500; cursor:pointer; }
+  .tab:hover{ border-color:var(--ink); }
+  .tab.active{ background:var(--ink); color:var(--canvas); border-color:var(--ink); }
+  .tab .n{ font-family:var(--font-mono); font-size:12px; margin-left:6px; opacity:.75; }
+  .search{ height:40px; border:1px solid var(--hairline-strong); background:var(--paper); border-radius:var(--r-md); padding:0 14px; min-width:260px; }
+  .card{ background:var(--paper); border-radius:var(--r-xl); box-shadow:var(--lift); }
+  .tbl-wrap{ overflow-x:auto; }
+  table.list{ width:100%; border-collapse:collapse; font-size:15px; }
+  table.list th{ text-align:left; font-weight:500; font-size:13px; color:var(--graphite); padding:14px 16px; border-bottom:1px solid var(--hairline-strong); white-space:nowrap; }
+  table.list td{ padding:14px 16px; border-bottom:1px solid var(--hairline); white-space:nowrap; }
+  table.list tbody tr{ cursor:pointer; }
+  table.list tbody tr:hover td{ background:var(--cloud); }
+  table.list tbody tr:last-child td{ border-bottom:none; }
+  .empty{ padding:56px 24px; text-align:center; color:var(--charcoal); }
+  .empty b{ display:block; font-size:20px; font-weight:500; color:var(--ink); margin-bottom:8px; }
+
+  /* login */
+  .login{ display:grid; place-items:center; padding:72px 16px; background:var(--cloud); min-height:calc(100vh - 100px); }
+  .login .card{ width:100%; max-width:420px; padding:40px 36px; }
+  .login h1{ font-family:var(--font-head); font-size:30px; margin:0 0 8px; }
+  .login p{ color:var(--charcoal); margin:0 0 24px; font-size:15px; }
+  .field{ display:flex; flex-direction:column; gap:6px; margin-bottom:14px; min-width:0; }
+  .field label{ font-size:13px; color:var(--graphite); }
+  .field input, .field select, .field textarea{ height:42px; border:1px solid var(--hairline-strong); border-radius:var(--r-md); padding:0 12px; background:var(--paper); width:100%; }
+  .field textarea{ height:auto; min-height:72px; padding:10px 12px; resize:vertical; }
+  .field input:focus, .field textarea:focus{ border-color:var(--primary); outline:none; }
+  .field input[readonly], .field textarea[readonly]{ background:var(--cloud); color:var(--charcoal); }
+  .err{ color:var(--ng); font-size:14px; min-height:20px; margin:4px 0 8px; }
+
+  /* editor */
+  .ed{ display:grid; grid-template-columns:minmax(440px, 560px) 1fr; min-height:calc(100vh - 100px); }
+  @media (max-width:1100px){ .ed{ grid-template-columns:1fr; } }
+  .ed-form{ border-right:1px solid var(--hairline); background:var(--canvas); padding:24px clamp(16px,2vw,28px) 80px; }
+  .ed-preview{ background:var(--cloud); padding:24px; overflow:auto; display:flex; flex-direction:column; align-items:center; }
+  .ed-bar{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+  .ed-bar .back{ display:inline-flex; align-items:center; gap:6px; background:none; border:none; cursor:pointer; color:var(--charcoal); font-size:15px; padding:0; }
+  .ed-bar .back:hover{ color:var(--ink); }
+  .ed-title{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px; }
+  .ed-title h2{ font-family:var(--font-head); font-size:28px; margin:0; letter-spacing:-.01em; }
+  .ed-meta{ font-family:var(--font-mono); font-size:12px; color:var(--graphite); margin-bottom:20px; }
+  .sec{ border-top:1px solid var(--hairline); padding:22px 0 8px; }
+  .sec-h{ display:flex; align-items:baseline; gap:12px; margin-bottom:16px; }
+  .sec-h .n{ font-family:var(--font-mono); font-size:12px; font-weight:600; letter-spacing:.12em; color:var(--primary); }
+  .sec-h .t{ font-size:19px; font-weight:500; }
+  .sec-h .s{ margin-left:auto; font-size:13px; color:var(--graphite); }
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+  .notice{ background:var(--cloud); border:1px solid var(--hairline); border-radius:var(--r-lg); padding:12px 14px; font-size:14px; color:var(--charcoal); margin-bottom:14px; display:flex; gap:10px; align-items:flex-start; }
+  .notice .pill{ flex:0 0 auto; }
+
+  .drop{ border:1.5px dashed var(--hairline-strong); border-radius:var(--r-xl); padding:18px; display:flex; align-items:center; gap:16px; margin-bottom:18px; background:var(--cloud); transition:border-color .15s, background .15s; }
+  .drop.over{ border-color:var(--primary); background:var(--primary-soft); }
+  .drop svg{ width:34px; height:34px; flex:0 0 auto; stroke:var(--ink); fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .drop svg .ac{ stroke:var(--primary); }
+  .drop .dt{ font-weight:500; }
+  .drop .dd{ font-size:13px; color:var(--graphite); margin-top:2px; }
+  .drop .btns{ margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .progress{ font-family:var(--font-mono); font-size:12px; color:var(--primary); margin:-8px 0 14px; min-height:16px; }
+
+  .it{ border:1px solid var(--hairline); border-radius:var(--r-xl); padding:16px; margin-bottom:12px; background:var(--paper); }
+  .it.fail{ border-color:var(--ng); }
+  .it-head{ display:flex; gap:12px; align-items:flex-start; }
+  .it-no{ font-family:var(--font-mono); font-size:12px; font-weight:600; color:var(--graphite); padding-top:3px; min-width:20px; }
+  .it-name{ font-weight:500; line-height:1.3; }
+  .it-crit{ font-size:13px; color:var(--charcoal); margin-top:4px; }
+  .it-head .status{ margin-left:auto; }
+  .photos{ display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 12px 32px; }
+  .tile{ position:relative; width:96px; height:72px; border-radius:var(--r-lg); border:1px dashed var(--hairline-strong); background:var(--cloud); display:grid; place-items:center; overflow:hidden; cursor:pointer; font-family:var(--font-mono); font-size:11px; color:var(--graphite); text-align:center; line-height:1.3; }
+  .tile.has{ border-style:solid; border-color:var(--hairline); cursor:zoom-in; }
+  .tile img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .tile .tn{ position:absolute; left:4px; top:4px; background:rgba(26,26,26,.82); color:#fff; border-radius:var(--r-xs); padding:1px 5px; font-size:10px; }
+  .tile .rm{ position:absolute; right:3px; top:3px; width:20px; height:20px; border-radius:50%; border:none; background:rgba(26,26,26,.82); color:#fff; cursor:pointer; font-size:13px; line-height:20px; padding:0; display:none; }
+  .tile.has:hover .rm{ display:block; }
+  .tile input{ display:none; }
+  .tile.locked{ cursor:default; }
+  .it-foot{ display:flex; gap:10px; align-items:center; margin-left:32px; flex-wrap:wrap; }
+  .seg{ display:inline-flex; border:1px solid var(--hairline-strong); border-radius:var(--r-md); overflow:hidden; }
+  .seg button{ border:none; background:var(--paper); padding:0 16px; height:34px; font-family:var(--font-en); font-weight:700; font-size:12.6px; letter-spacing:.2px; cursor:pointer; color:var(--charcoal); }
+  .seg button + button{ border-left:1px solid var(--hairline-strong); }
+  .seg button.on-ok{ background:var(--ok); color:#fff; }
+  .seg button.on-ng{ background:var(--ng); color:#fff; }
+  .seg button.on-na{ background:var(--ink); color:var(--canvas); }
+  .seg button:disabled{ cursor:not-allowed; }
+  .it-foot input{ flex:1; min-width:140px; height:34px; border:1px solid var(--hairline); border-radius:var(--r-md); padding:0 10px; background:var(--paper); font-size:14px; }
+
+  .sign-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:560px){ .sign-grid, .grid2{ grid-template-columns:1fr; } }
+  .sign-box{ border:1px solid var(--hairline); border-radius:var(--r-xl); padding:14px; background:var(--paper); }
+  .sign-box h4{ margin:0 0 10px; font-size:15px; font-weight:500; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .pad{ width:100%; height:120px; border:1px solid var(--hairline-strong); border-radius:var(--r-lg); background:#fff; touch-action:none; cursor:crosshair; display:block; }
+  .sign-img{ width:100%; height:120px; border:1px solid var(--hairline); border-radius:var(--r-lg); background:#fff; object-fit:contain; display:block; }
+  .sign-box .sm{ font-size:12px; color:var(--graphite); margin-top:8px; font-family:var(--font-mono); }
+  .sign-box .act{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .sign-wait{ height:120px; border:1px dashed var(--hairline-strong); border-radius:var(--r-lg); display:grid; place-items:center; color:var(--graphite); font-size:14px; text-align:center; padding:8px; }
+  .actions-bottom{ display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; }
+
+  /* spec + share */
+  table.spec{ width:100%; border-collapse:collapse; font-size:14px; }
+  table.spec th{ text-align:left; font-size:13px; font-weight:500; color:var(--graphite); padding:12px; border-bottom:1px solid var(--hairline-strong); }
+  table.spec td{ padding:10px 12px; border-bottom:1px solid var(--hairline); vertical-align:top; }
+  table.spec input, table.spec textarea{ width:100%; border:1px solid var(--hairline); border-radius:var(--r-md); background:var(--paper); padding:6px 8px; font-size:14px; }
+  table.spec textarea{ min-height:54px; resize:vertical; }
+  .code-out{ font-family:var(--font-mono); font-size:28px; font-weight:600; letter-spacing:.08em; background:var(--cloud); border-radius:var(--r-lg); padding:18px 20px; margin:12px 0; word-break:break-all; }
+
+  /* lightbox + toast */
+  .lb{ position:fixed; inset:0; background:rgba(0,0,0,.86); z-index:80; display:none; align-items:center; justify-content:center; padding:32px; cursor:zoom-out; }
+  .lb.open{ display:flex; }
+  .lb img{ max-width:100%; max-height:100%; object-fit:contain; border-radius:var(--r-md); }
+  .lb .cap{ position:absolute; left:0; right:0; bottom:14px; text-align:center; color:#fff; font-size:14px; }
+  .toast{ position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:var(--canvas); padding:12px 18px; border-radius:var(--r-lg); font-size:15px; box-shadow:var(--float); opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:90; max-width:min(560px, 92vw); }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.bad{ background:var(--ng); color:#fff; }
+  .busy{ position:fixed; inset:0; z-index:70; cursor:progress; display:none; }
+  .busy.on{ display:block; }
+
+  /*SHEET_CSS_START*/
+  /* ===== A4 sheet (always light paper; print text is ink, never light gray) ===== */
+  .sheet{ width:210mm; height:297mm; background:#fff; color:#1a1a1a; position:relative; padding:13mm 14mm 10mm; margin:0 0 24px; box-shadow:0 8px 24px rgba(26,26,26,.14); display:flex; flex-direction:column; overflow:hidden; font-family:'Google Sans','Gowun Batang',sans-serif; font-size:10px; line-height:1.35; }
+  .sheet *{ color:inherit; }
+  .sh-top{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; padding-bottom:9px; border-bottom:2px solid #1a1a1a; }
+  .sh-logo{ height:24px; width:auto; display:block; margin-bottom:8px; }
+  .sh-title{ font-family:'KIMM','Google Sans',sans-serif; font-weight:700; font-size:23px; letter-spacing:-.01em; line-height:1.1; }
+  .sh-en{ font-family:'JetBrains Mono',monospace; font-size:8.5px; font-weight:600; letter-spacing:.16em; margin-top:3px; }
+  .sh-no{ text-align:right; font-family:'JetBrains Mono',monospace; font-size:9px; line-height:1.55; }
+  .sh-no b{ font-size:12px; font-weight:600; }
+  .sh-bar{ width:56px; height:3px; background:#024ad8; margin:8px 0 12px; }
+  .sh-h{ font-size:10.5px; font-weight:700; margin:12px 0 6px; display:flex; align-items:baseline; gap:6px; }
+  .sh-h span{ font-family:'JetBrains Mono',monospace; font-size:7.5px; font-weight:600; letter-spacing:.14em; }
+  table.sh-info{ width:100%; border-collapse:collapse; table-layout:fixed; }
+  table.sh-info th, table.sh-info td{ border:1px solid #c2c2c2; padding:5px 7px; text-align:left; vertical-align:middle; }
+  table.sh-info th{ background:#f7f7f7; font-weight:600; width:17%; font-size:9px; }
+  table.sh-info th small{ display:block; font-family:'JetBrains Mono',monospace; font-size:7px; font-weight:500; letter-spacing:.06em; }
+  table.sh-info td{ font-size:10px; }
+  table.sh-info td.mono{ font-family:'JetBrains Mono',monospace; font-size:9.5px; }
+  table.sh-res{ width:100%; border-collapse:collapse; table-layout:fixed; }
+  table.sh-res th{ background:#1a1a1a; color:#fff; font-size:8.5px; font-weight:600; padding:5px 6px; text-align:left; border:1px solid #1a1a1a; }
+  table.sh-res th small{ display:block; font-family:'JetBrains Mono',monospace; font-size:6.5px; font-weight:500; letter-spacing:.08em; color:#fff; }
+  table.sh-res td{ border:1px solid #c2c2c2; padding:5px 6px; vertical-align:middle; font-size:9px; }
+  table.sh-res tr:nth-child(even) td{ background:#f7f7f7; }
+  table.sh-res td.c{ text-align:center; }
+  table.sh-res td .en{ display:block; font-size:7.5px; color:#3d3d3d; margin-top:1px; }
+  table.sh-res td.mono{ font-family:'JetBrains Mono',monospace; font-size:8.5px; }
+  .jd{ display:inline-block; font-family:'JetBrains Mono',monospace; font-weight:700; font-size:8.5px; padding:2px 5px; border-radius:2px; }
+  .jd.pass{ background:#dcefe4; color:#1f7a4d; }
+  .jd.fail{ background:#f8e1df; color:#c1443c; }
+  .jd.na{ background:#e8e8e8; color:#1a1a1a; }
+  .jd.open{ border:1px dashed #636363; color:#1a1a1a; }
+  .sh-overall{ display:flex; align-items:center; justify-content:space-between; gap:12px; border:1.5px solid #1a1a1a; border-radius:4px; padding:9px 12px; margin-top:12px; }
+  .sh-overall .lbl{ font-size:11px; font-weight:700; }
+  .sh-overall .lbl span{ display:block; font-family:'JetBrains Mono',monospace; font-size:7.5px; letter-spacing:.14em; font-weight:600; }
+  .sh-overall .sum{ font-family:'JetBrains Mono',monospace; font-size:9px; }
+  .sh-overall .big{ font-family:'Google Sans',sans-serif; font-weight:700; font-size:22px; letter-spacing:.04em; padding:3px 14px; border-radius:3px; }
+  .big.pass{ background:#dcefe4; color:#1f7a4d; }
+  .big.fail{ background:#f8e1df; color:#c1443c; }
+  .big.open{ border:1.5px dashed #1a1a1a; font-size:13px; }
+  .sh-remark{ border:1px solid #c2c2c2; padding:6px 8px; min-height:28px; font-size:9.5px; white-space:pre-wrap; }
+  .sh-sign{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .sh-sign .box{ border:1px solid #c2c2c2; }
+  .sh-sign .box .hd{ background:#f7f7f7; border-bottom:1px solid #c2c2c2; padding:4px 8px; font-size:9px; font-weight:600; display:flex; justify-content:space-between; }
+  .sh-sign .box .hd span{ font-family:'JetBrains Mono',monospace; font-size:7px; letter-spacing:.1em; font-weight:500; }
+  .sh-sign .box .sg{ height:52px; display:flex; align-items:center; justify-content:center; padding:3px; }
+  .sh-sign .box .sg img{ max-height:46px; max-width:90%; }
+  .sh-sign .box .sg em{ font-style:normal; font-size:9px; }
+  .sh-sign .box .ft{ border-top:1px solid #c2c2c2; padding:4px 8px; display:flex; justify-content:space-between; font-size:9px; }
+  .sh-sign .box .ft .mono{ font-family:'JetBrains Mono',monospace; font-size:8px; }
+  .sh-foot{ margin-top:auto; padding-top:7px; border-top:1px solid #c2c2c2; display:flex; justify-content:space-between; gap:10px; font-size:7.5px; font-family:'JetBrains Mono',monospace; }
+  .sh-mini{ display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #1a1a1a; padding-bottom:7px; }
+  .sh-mini .t{ font-family:'KIMM','Google Sans',sans-serif; font-weight:700; font-size:15px; }
+  .sh-mini .r{ font-family:'JetBrains Mono',monospace; font-size:8.5px; text-align:right; line-height:1.5; }
+  .ph-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; margin-top:10px; }
+  .ph{ border:1px solid #c2c2c2; }
+  .ph .im{ height:66mm; background:#f7f7f7; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .ph .im img{ width:100%; height:100%; object-fit:contain; display:block; }
+  .ph .im em{ font-style:normal; font-size:9px; }
+  .ph .cap{ border-top:1px solid #c2c2c2; padding:4px 7px; display:flex; align-items:center; gap:6px; font-size:8.5px; }
+  .ph .cap .no{ font-family:'JetBrains Mono',monospace; font-weight:700; background:#1a1a1a; color:#fff; padding:1px 5px; border-radius:2px; font-size:8px; }
+  .ph .cap .nm{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .wm{ position:absolute; left:0; right:0; top:42%; text-align:center; transform:rotate(-24deg); font-family:'Google Sans',sans-serif; font-weight:700; font-size:72px; letter-spacing:.12em; color:rgba(193,68,60,.13); pointer-events:none; }
+
+  @media print{
+    @page{ size:A4; margin:0; }
+    html, body{ background:#fff !important; }
+    .no-print{ display:none !important; }
+    .ed{ display:block; min-height:0; }
+    .ed-preview{ padding:0 !important; background:#fff !important; overflow:visible !important; display:block !important; }
+    .sheets{ zoom:1 !important; }
+    .sheet{ margin:0 !important; box-shadow:none !important; break-after:page; page-break-after:always; }
+    .sheet:last-child{ break-after:auto; page-break-after:auto; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+  /*SHEET_CSS_END*/
+
+  /* ===== cable report additions ===== */
+  .st-s1_draft{ background:var(--fog); color:var(--charcoal); }
+  .st-s1_done{ background:var(--primary-soft); color:var(--primary); }
+  .st-s2_done{ background:var(--primary); color:var(--on-primary); }
+  :root[data-theme="dark"] .st-s1_done{ color:#cfe0ff; }
+  .login-tabs{ display:flex; gap:8px; margin-bottom:20px; }
+  .stage-tabs{ display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .stage-tabs .tab{ font-size:14px; padding:6px 14px; }
+  .bulk{ display:flex; gap:8px; flex-wrap:wrap; margin:0 0 14px; }
+  .cb{ border:1px solid var(--hairline); border-radius:var(--r-xl); padding:14px 16px; margin-bottom:12px; background:var(--paper); }
+  .cb.fail{ border-color:var(--ng); }
+  .cb-grp{ font-family:var(--font-mono); font-size:12px; font-weight:600; letter-spacing:.06em; color:var(--primary); margin:22px 0 10px; }
+  .cb-head{ display:flex; gap:10px; align-items:flex-start; }
+  .cb-no{ font-family:var(--font-mono); font-size:12px; font-weight:600; color:var(--graphite); padding-top:3px; min-width:20px; }
+  .cb-name{ font-weight:500; line-height:1.3; }
+  .cb-pn{ font-family:var(--font-mono); font-size:12px; color:var(--graphite); margin-top:2px; }
+  .cb-head .status{ margin-left:auto; }
+  .cb-spec{ margin:10px 0 4px 30px; font-size:13px; color:var(--charcoal); line-height:1.5; }
+  .cb-spec b{ font-weight:500; color:var(--graphite); font-size:12px; margin-right:6px; }
+  .cb-spec .pm{ font-family:var(--font-mono); font-size:11.5px; }
+  .cb-note{ margin:8px 0 0 30px; font-size:12.5px; color:var(--charcoal); }
+  .ck-row{ display:flex; align-items:center; gap:12px; margin:8px 0 0 30px; flex-wrap:wrap; }
+  .ck-row .lb2{ flex:1; min-width:190px; font-size:14px; }
+  .ck-row .lb2 small{ display:block; color:var(--graphite); font-size:12px; margin-top:1px; }
+  .ck-row .seg button{ height:30px; padding:0 13px; }
+  .cb-foot{ display:flex; gap:8px; margin:12px 0 0 30px; align-items:center; flex-wrap:wrap; }
+  .cb-foot input{ flex:1; min-width:140px; height:34px; border:1px solid var(--hairline); border-radius:var(--r-md); padding:0 10px; background:var(--paper); font-size:14px; }
+  .chip{ font-family:var(--font-mono); font-size:11px; border-radius:var(--r-sm); padding:3px 7px; background:var(--fog); color:var(--charcoal); white-space:nowrap; }
+  .chip.pass{ background:var(--ok-soft); color:var(--ok); } .chip.fail{ background:var(--ng-soft); color:var(--ng); }
+  .revbox{ display:flex; gap:10px; align-items:flex-start; border:1px solid var(--hairline-strong); border-radius:var(--r-lg); padding:12px 14px; background:var(--paper); cursor:pointer; font-size:14px; line-height:1.45; }
+  .revbox input{ width:20px; height:20px; margin-top:1px; flex:0 0 auto; }
+  .revbox b{ font-family:var(--font-mono); font-weight:600; }
+  .assume{ background:var(--cloud); border:1px solid var(--hairline); border-radius:var(--r-lg); padding:10px 14px; font-size:13px; color:var(--charcoal); margin-bottom:14px; }
+  .sign-grid.one{ grid-template-columns:1fr; }
+
+  /* A4 additions */
+  table.sh-res td.ck{ text-align:center; font-family:'JetBrains Mono',monospace; font-size:7.5px; font-weight:600; padding:2px 1px; }
+  table.sh-res td.ck.ng{ background:#f8e1df !important; color:#c1443c; }
+  table.sh-res td.ck.ok{ color:#1f7a4d; }
+  table.sh-res tr.grp td{ background:#e8e8e8 !important; font-weight:700; font-size:8px; padding:2px 6px; }
+  table.sh-res td.nm{ font-size:8.3px; padding:2px 5px; line-height:1.2; }
+  table.sh-res td.nm .pn{ font-family:'JetBrains Mono',monospace; font-size:7.5px; display:block; }
+  table.sh-res th.c{ text-align:center; }
+  table.sh-res tbody tr{ break-inside:avoid; page-break-inside:avoid; }
+  .sh-legend{ font-size:7.8px; margin-top:5px; line-height:1.5; }
+  .sh-legend b{ font-family:'JetBrains Mono',monospace; }
+  .sh-trio{ display:grid; grid-template-columns:1fr 1fr 1.15fr; gap:8px; margin-top:7px; }
+  .sh-trio .box{ border:1.5px solid #1a1a1a; border-radius:4px; padding:6px 9px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .sh-trio .box .lbl{ font-size:9.5px; font-weight:700; line-height:1.25; }
+  .sh-trio .box .lbl span{ display:block; font-family:'JetBrains Mono',monospace; font-size:7px; letter-spacing:.1em; font-weight:600; }
+  .sh-trio .big{ font-family:'Google Sans',sans-serif; font-weight:700; font-size:15px; letter-spacing:.03em; padding:2px 9px; border-radius:3px; white-space:nowrap; }
+  .sh-sign.three{ grid-template-columns:1fr 1fr 1fr; }
+  .sh-sign.three .box .sg{ height:42px; }
+  .sh-sign.three .box .sg img{ max-height:38px; }
+  .sheet .sh-bar{ margin:6px 0 8px; }
+  table.sh-spec{ width:100%; border-collapse:collapse; table-layout:fixed; }
+  table.sh-spec th{ background:#1a1a1a; color:#fff; font-size:8px; font-weight:600; padding:4px 5px; text-align:left; border:1px solid #1a1a1a; }
+  table.sh-spec td{ border:1px solid #c2c2c2; padding:3px 5px; vertical-align:top; font-size:7.8px; line-height:1.35; }
+  table.sh-spec td.mono, table.sh-spec .mono{ font-family:'JetBrains Mono',monospace; font-size:7.3px; }
+  table.sh-spec tr.grp td{ background:#e8e8e8; font-weight:700; font-size:8px; padding:3px 6px; }
+  table.sh-spec tbody tr{ break-inside:avoid; page-break-inside:avoid; }
+  .sh-pack td, .sh-pack th{ font-size:8.5px; }
+  .sh-grid2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  /* drawing viewer */
+  .dwg-ov{ position:fixed; inset:0; z-index:100; background:#2b2b2b; display:flex; flex-direction:column; color:#fff; }
+  .dwg-ov[hidden]{ display:none; }
+  .dwg-bar{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; background:#1a1a1a; flex-wrap:wrap; }
+  .dwg-ttl{ min-width:0; } .dwg-ttl b{ font-weight:500; font-size:15px; } .dwg-ttl span{ display:block; font-family:var(--font-mono); font-size:11.5px; color:#c2c2c2; margin-top:2px; }
+  .dwg-tools{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .dwg-tools button{ height:34px; min-width:34px; padding:0 12px; border:1px solid #636363; background:#2b2b2b; color:#fff; border-radius:var(--r-md); cursor:pointer; font-size:14px; }
+  .dwg-tools button:hover{ border-color:#fff; } .dwg-tools button.on{ background:var(--primary); border-color:var(--primary); }
+  .dwg-tools .lbl{ font-family:var(--font-mono); font-size:12.5px; min-width:64px; text-align:center; color:#e8e8e8; }
+  .dwg-tools .sep{ width:1px; height:22px; background:#4a4a4a; margin:0 4px; }
+  .dwg-warn{ background:#fff; color:#1a1a1a; font-size:13px; padding:7px 16px; border-bottom:1px solid #c2c2c2; }
+  .dwg-warn b{ font-family:var(--font-mono); font-weight:600; }
+  .dwg-view{ position:relative; flex:1; min-height:0; overflow:hidden; background:#4a4a4a; }
+  .dwg-view canvas{ position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; display:block; }
+  .dwg-view.box canvas{ cursor:crosshair; } .dwg-view.drag canvas{ cursor:grabbing; }
+  .dwg-rect{ position:absolute; border:2px solid var(--slab-accent); background:rgba(41,110,249,.15); pointer-events:none; }
+  .dwg-msg{ position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:24px; font-size:16px; pointer-events:none; }
+  .dwg-help{ padding:6px 16px; font-size:12px; color:#c2c2c2; background:#1a1a1a; }
+</style>
+</head>
+<body>
+
+<div class="utility no-print">
+  <div class="wrap">
+    <div class="u-left"><span class="u-dot" aria-hidden="true"></span><span id="uTitle">BCT × HS HiTek · 케이블 출하검사성적서</span></div>
+    <div class="u-right"><a href="index.html" id="uHub">← OPS Hub</a><span id="uUser"></span></div>
+  </div>
+</div>
+
+<nav class="nav no-print">
+  <div class="wrap">
+    <a class="nav-brand" href="index.html" id="brandLink" aria-label="BCT × HS HiTek OPS Hub">
+      <img src="https://raw.githubusercontent.com/bctechsemi/bct/refs/heads/main/images/bct_logo_transparent.png" alt="BCT">
+      <span class="x" aria-hidden="true">×</span>
+      <span class="cust">HS HiTek</span>
+    </a>
+    <div class="nav-links" id="navLinks"></div>
+    <div class="nav-right">
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" type="button" aria-label="다크 모드">
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<main id="app"></main>
+
+<div class="lb no-print" id="lb" onclick="closeLb()"><div class="cap" id="lbCap"></div></div>
+<div class="toast no-print" id="toast" role="status" aria-live="polite"></div>
+<div class="busy no-print" id="busy"></div>
+
+<script>
+/* =====================================================================
+   Config — Supabase (ASENDIA · hshitek 와 같은 프로젝트). publishable key는 공개용 키.
+   ===================================================================== */
+var CONFIG = {
+  SUPABASE_URL: 'https://okiamzritzrrxhouzolm.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_nmVTVGoaQqIMKvit5YHL5g_S7uahQlr'
+};
+var REST = CONFIG.SUPABASE_URL + '/rest/v1';
+var AUTH = CONFIG.SUPABASE_URL + '/auth/v1';
+var EDGE = CONFIG.SUPABASE_URL + '/functions/v1/hshitek-cable-supplier';
+var STORE = CONFIG.SUPABASE_URL + '/storage/v1';
+var BUCKET_D = 'hshitek-cable-drawings';
+var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+var SESSION_KEY = 'bct_hshitek_session';       // 내부용 검사성적서(bct_hshitek_inspection.html)와 같은 로그인 공유
+var SUP_KEY = 'bct_hshitek_cable_sup';         // 씨엘테크 접근 코드 (탭을 닫으면 사라짐)
+var LOGO = 'https://raw.githubusercontent.com/bctechsemi/bct/refs/heads/main/images/bct_logo_transparent.png';
+var TB = '/hshitek_cable_reports';
+var LIST_COLS = 'id,report_no,model,inspect_type,po_no,qty,inspect_date,ship_date,status,result1,result2,overall,inspector1_name,inspected1_at,updated_at';
+
+var ST = { s1_draft:'1차 작성 중', s1_done:'1차 완료 · BCT 검사 대기', s2_done:'2차 완료 · 승인 대기', approved:'승인' };
+var ST_SHORT = { s1_draft:'1차 작성', s1_done:'1차 완료', s2_done:'2차 완료', approved:'승인' };
+var NUMS = ['①','②','③','④','⑤'];
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+/* ===== State ===== */
+var S = {
+  mode:null,            // 'bct' (내부 계정) | 'sup' (협력사 접근 코드)
+  session:null, profile:null, supCode:null,
+  view:'loading', reports:[], listLoaded:false, filter:'all', q:'',
+  cur:null, isNew:false, dirty:false, stage:1, spec:null, specs:null, access:null, newCode:null, loginTab:'bct'
+};
+
+/* ===== theme / toast / busy / lightbox ===== */
+function themeLabel(){
+  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  var b = document.getElementById('themeBtn'), txt = dark ? '라이트 모드로 전환' : '다크 모드로 전환';
+  b.setAttribute('aria-label', txt); b.title = txt;
+}
+function toggleTheme(){
+  var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try{ localStorage.setItem('bct_hub_theme', next); }catch(e){}
+  themeLabel();
+}
+var toastTimer = null;
+function toast(msg, bad){
+  var el = document.getElementById('toast'); el.textContent = msg; el.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.className = 'toast' + (bad ? ' bad' : ''); }, bad ? 5600 : 2600);
+}
+function busy(on){ document.getElementById('busy').classList.toggle('on', !!on); }
+function openLb(src, cap){
+  if(!src) return;
+  var lb = document.getElementById('lb'), old = lb.querySelector('img'); if(old) old.remove();
+  var im = new Image(); im.alt = cap || ''; im.src = src; lb.insertBefore(im, lb.firstChild);
+  document.getElementById('lbCap').textContent = cap || ''; lb.classList.add('open');
+}
+function closeLb(){ document.getElementById('lb').classList.remove('open'); }
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ closeLb(); if(typeof dwgClose === 'function') dwgClose(); } });
+
+/* ===== dates ===== */
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function today(){ var d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }
+function fmtDate(s){ return s ? String(s).slice(0, 10) : '—'; }
+function fmtDT(s){
+  if(!s) return '—';
+  var d = new Date(new Date(s).getTime() + 9 * 3600e3);
+  return d.toISOString().slice(0, 10) + ' ' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());
+}
+
+/* =====================================================================
+   Errors
+   ===================================================================== */
+function niceErr(m){
+  m = String(m || '');
+  if(/Stage 1 is signed|Signed report cannot|locked/i.test(m)) return '서명이 끝나 잠긴 성적서입니다. BCT가 반려해야 수정할 수 있습니다.';
+  if(/All stage 1 items/i.test(m)) return '판정하지 않은 항목이 있습니다 (1차)';
+  if(/All stage 2 items/i.test(m)) return '판정하지 않은 항목이 있습니다 (2차)';
+  if(/drawing revision \(stage 1\)/i.test(m)) return '도면 Rev 확인에 체크해야 합니다 (1차)';
+  if(/drawing revision \(stage 2\)/i.test(m)) return '도면 Rev 확인에 체크해야 합니다 (2차)';
+  if(/Stage 1 inspector signature/i.test(m)) return '1차 검사자 이름과 서명이 필요합니다';
+  if(/Stage 2 inspector signature/i.test(m)) return '2차 검사자 이름과 서명이 필요합니다';
+  if(/Approver signature/i.test(m)) return '승인자 이름과 서명이 필요합니다';
+  if(/Quantity \(SET\)/i.test(m)) return '수량(SET)을 입력하세요';
+  if(/Only an admin/i.test(m)) return '승인은 admin만 할 수 있습니다';
+  if(/Only BCT staff/i.test(m)) return 'BCT 내부 계정만 할 수 있습니다';
+  if(/invalid_code/i.test(m)) return '접근 코드가 올바르지 않습니다';
+  if(/^locked$/i.test(m)) return '1차 서명이 끝난 성적서입니다. 수정하려면 BCT에 반려를 요청하세요.';
+  if(/invalid qty|invalid item qty|Invalid item quantity/i.test(m)) return '수량은 1 이상의 정수여야 합니다';
+  if(/no_drawing/i.test(m)) return '이 모델의 도면 파일이 아직 등록되지 않았습니다. BCT admin이 "도면 관리"에서 PDF를 올려야 합니다.';
+  return m;
+}
+
+/* =====================================================================
+   Backend — 내부(BCT) : Supabase REST + 로그인 / 협력사 : Edge Function + 접근 코드
+   ===================================================================== */
+function loadSession(){ try{ return JSON.parse(localStorage.getItem(SESSION_KEY)); }catch(e){ return null; } }
+function saveSession(s){ try{ if(s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); }catch(e){} }
+async function authToken(body, grant){
+  var r = await fetch(AUTH + '/token?grant_type=' + grant, { method:'POST', headers:{ apikey:CONFIG.SUPABASE_ANON_KEY, 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+  var d = await r.json().catch(function(){ return {}; });
+  if(!r.ok) throw new Error(d.error_description || d.msg || d.message || '로그인에 실패했습니다');
+  return { access_token:d.access_token, refresh_token:d.refresh_token, expires_at:Math.floor(Date.now()/1000) + (d.expires_in || 3600), user:d.user };
+}
+async function ensureFresh(){
+  if(!S.session) throw new Error('로그인이 만료됐습니다. 다시 로그인하세요.');
+  if(S.session.expires_at - 90 > Date.now()/1000) return;
+  try{ S.session = await authToken({ refresh_token:S.session.refresh_token }, 'refresh_token'); saveSession(S.session); }
+  catch(e){ S.session = null; saveSession(null); S.mode = null; S.view = 'login'; render(); throw new Error('로그인이 만료됐습니다. 다시 로그인하세요.'); }
+}
+function hdr(extra){
+  var h = { apikey:CONFIG.SUPABASE_ANON_KEY, Authorization:'Bearer ' + (S.session ? S.session.access_token : CONFIG.SUPABASE_ANON_KEY) };
+  for(var k in (extra || {})) h[k] = extra[k];
+  return h;
+}
+async function rest(path, opt){
+  opt = opt || {};
+  await ensureFresh();
+  var h = hdr({ 'Content-Type':'application/json' });
+  if(opt.prefer) h.Prefer = opt.prefer;
+  var r = await fetch(REST + path, { method:opt.method || 'GET', headers:h, body:opt.body !== undefined ? JSON.stringify(opt.body) : undefined });
+  var txt = await r.text(), d = null;
+  try{ d = txt ? JSON.parse(txt) : null; }catch(e){ d = txt; }
+  if(!r.ok) throw new Error(niceErr((d && (d.message || d.error_description || d.msg)) || ('HTTP ' + r.status)));
+  return d;
+}
+async function edge(action, extra){
+  var body = { code:S.supCode, action:action };
+  for(var k in (extra || {})) body[k] = extra[k];
+  var r = await fetch(EDGE, { method:'POST', headers:{ 'Content-Type':'application/json', apikey:CONFIG.SUPABASE_ANON_KEY, Authorization:'Bearer ' + CONFIG.SUPABASE_ANON_KEY }, body:JSON.stringify(body) });
+  var d = await r.json().catch(function(){ return {}; });
+  if(r.status === 401){ supClear(); S.view = 'login'; render(); throw new Error('접근 코드가 올바르지 않거나 바뀌었습니다. 다시 입력하세요.'); }
+  if(!r.ok) throw new Error(niceErr(d.error || ('HTTP ' + r.status)));
+  return d;
+}
+function supClear(){ S.supCode = null; S.mode = null; try{ sessionStorage.removeItem(SUP_KEY); }catch(e){} }
+
+async function apiSpecs(){
+  if(S.mode === 'sup') S.specs = (await edge('specs')).specs;
+  else S.specs = await rest('/hshitek_cable_spec?select=id,model,spec_rev,drawing_no,drawing_rev,meta,cables&active=eq.true&order=model.asc,created_at.desc').then(function(rows){
+    return rows.map(function(s){ s.n = (s.cables || []).length; delete s.cables; return s; });
+  });
+  return S.specs;
+}
+async function apiSpec(id){
+  var sp;
+  if(S.mode === 'sup') sp = (await edge('spec', { id:id })).spec;
+  else sp = (await rest('/hshitek_cable_spec?select=*&active=eq.true&id=eq.' + encodeURIComponent(id)))[0];
+  if(!sp) throw new Error('검사 기준(spec)을 찾을 수 없습니다.');
+  return sp;
+}
+async function apiList(){
+  if(S.mode === 'sup') return (await edge('list')).reports;
+  return await rest(TB + '?select=' + LIST_COLS + '&order=created_at.desc');
+}
+async function apiGet(id){
+  if(S.mode === 'sup') return (await edge('get', { id:id })).report;
+  var rows = await rest(TB + '?select=*&id=eq.' + encodeURIComponent(id));
+  return rows[0] || null;
+}
+
+/* =====================================================================
+   Judgement (DB 트리거와 같은 규칙 — 저장되는 값은 DB가 다시 계산한 결과)
+   ===================================================================== */
+function stg(it, n){ var k = 's' + n; if(!it[k]) it[k] = { v:[null,null,null,null,null], note:'' }; if(!it[k].v) it[k].v = [null,null,null,null,null]; return it[k]; }
+function cJudge(it, n){
+  var s = it['s' + n], v = (s && s.v) || [], open = false, fail = false;
+  for(var k = 0; k < 5; k++){
+    var x = String(v[k] || '').toUpperCase();
+    if(x === 'NG') fail = true; else if(x !== 'OK' && x !== 'NA') open = true;
+  }
+  return fail ? 'FAIL' : open ? null : 'PASS';
+}
+function pJudge(p, n){ var x = String(p['s' + n] || '').toUpperCase(); return x === 'OK' ? 'PASS' : x === 'NA' ? 'NA' : x === 'NG' ? 'FAIL' : null; }
+function stageResult(r, n){
+  var fail = false, open = false;
+  (r.items || []).forEach(function(it){ var j = cJudge(it, n); if(j === 'FAIL') fail = true; if(j == null) open = true; });
+  (r.pack || []).forEach(function(p){ var j = pJudge(p, n); if(j === 'FAIL') fail = true; if(j == null) open = true; });
+  if(fail) return 'FAIL';
+  if(open || !(r.items || []).length) return null;
+  return 'PASS';
+}
+function overallOf(r){
+  var a = stageResult(r, 1), b = stageResult(r, 2);
+  if(a === 'FAIL' || b === 'FAIL') return 'FAIL';
+  if(a === 'PASS' && b === 'PASS') return 'PASS';
+  return null;
+}
+function judgeClass(j){ return j === 'PASS' ? 'pass' : j === 'FAIL' ? 'fail' : j === 'NA' ? 'na' : 'open'; }
+function judgeText(j){ return j === 'PASS' ? 'PASS' : j === 'FAIL' ? 'FAIL' : j === 'NA' ? 'N/A' : '—'; }
+function judgePill(j){
+  var cls = j === 'PASS' ? 'j-pass' : j === 'FAIL' ? 'j-fail' : j === 'NA' ? 'j-na' : 'j-open';
+  return '<span class="status ' + cls + '">' + (j === 'PASS' ? '합격' : j === 'FAIL' ? '불합격' : j === 'NA' ? '해당 없음' : '미판정') + '</span>';
+}
+function typePill(t){ return t === 'nc' ? '<span class="status j-fail">부적합품</span>' : '<span class="status st-s1_draft">신품</span>'; }
+function statusPill(s){ return '<span class="status st-' + s + '">' + esc(ST[s] || s) + '</span>'; }
+function stageDone(n){ var s = S.cur.status; return n === 1 ? s !== 's1_draft' : (s === 's2_done' || s === 'approved'); }
+function editable(n){
+  var s = S.cur && S.cur.status;
+  return n === 1 ? s === 's1_draft' : (S.mode === 'bct' && s === 's1_done');
+}
+function isAdmin(){ return S.mode === 'bct' && S.profile && S.profile.role === 'admin'; }
+
+/* =====================================================================
+   A4 sheets (3 pages : 결과 · 검사 기준 · 포장/비고)
+   ===================================================================== */
+function signBox(ko, en, name, sign, at){
+  return '<div class="box"><div class="hd">' + ko + ' <span>' + en + '</span></div>' +
+    '<div class="sg">' + (sign ? '<img src="' + sign + '" alt="">' : '<em>—</em>') + '</div>' +
+    '<div class="ft"><span>' + esc(name || '') + '</span><span class="mono">' + esc(at ? fmtDT(at) : '') + '</span></div></div>';
+}
+function effQty(r, it, n){ var s = it['s' + n], q = s && s.qty != null && s.qty !== '' ? s.qty : (n === 2 ? effQty(r, it, 1) : r.qty); return q == null ? null : q; }
+function qtyCell(r, it){ var a = effQty(r, it, 1), b = effQty(r, it, 2); if(a == null) return '—'; return a === b ? String(a) : a + '/' + b; }
+function ckCell(it, n, k){
+  var s = it['s' + n], x = s && s.v ? String(s.v[k] || '').toUpperCase() : '';
+  return '<td class="ck ' + (x === 'NG' ? 'ng' : x === 'OK' ? 'ok' : '') + '">' + (x === 'OK' ? 'OK' : x === 'NG' ? 'NG' : x === 'NA' ? '–' : '') + '</td>';
+}
+function sheetsHTML(r){
+  var items = r.items || [], pack = r.pack || [], checks = r.checks || [], groups = r.groups || {};
+  var res1 = stageResult(r, 1), res2 = stageResult(r, 2), ov = overallOf(r);
+  var wm = r.status !== 'approved' ? '<div class="wm">미승인 DRAFT</div>' : '';
+  var total = 3;
+  var foot = function(p){ return '<div class="sh-foot"><span>BCT Co., Ltd. (㈜비씨테크) · Cable Harness Final Inspection Report · ' + esc(r.report_no || 'HSC-(new)') + '</span><span>' + p + ' / ' + total + '</span></div>'; };
+  var big = function(x){ return '<div class="big ' + (x === 'PASS' ? 'pass' : x === 'FAIL' ? 'fail' : 'open') + '">' + (x === 'PASS' ? 'PASS 합격' : x === 'FAIL' ? 'FAIL 불합격' : '미완료') + '</div>'; };
+  var h = '';
+
+  /* ---- page 1 : 결과 ---- */
+  h += '<section class="sheet">' + wm;
+  h += '<div class="sh-top"><div><img class="sh-logo" src="' + LOGO + '" alt="BCT" crossorigin="anonymous"><div class="sh-title">케이블 출하 검사성적서</div><div class="sh-en">CABLE HARNESS FINAL INSPECTION REPORT</div></div>';
+  h += '<div class="sh-no">REPORT NO.<br><b>' + esc(r.report_no || '—') + '</b><br>SPEC ' + esc(r.spec_rev || '—') + '</div></div>';
+  h += '<div class="sh-bar"></div>';
+  h += '<table class="sh-info"><tbody>';
+  h += '<tr><th>고객사<small>CUSTOMER</small></th><td>HS하이테크 (HS HiTek)</td><th>모델<small>MODEL</small></th><td>' + esc(r.model || '') + ((r.meta && r.meta.title) ? ' ' + esc(r.meta.title) : '') + '</td></tr>';
+  h += '<tr><th>도면<small>DRAWING</small></th><td class="mono">' + esc(r.drawing_no || '') + '<br>' + esc(r.drawing_rev || '') + '</td><th>전체 수량<small>TOTAL QTY</small></th><td class="mono"><b>' + (r.qty != null ? esc(r.qty) : '—') + '</b> SET</td></tr>';
+  h += '<tr><th>검사 유형<small>INSPECTION TYPE</small></th><td>' + (r.inspect_type === 'nc' ? '<b>부적합품</b> (NC)' : '<b>신품</b> (NEW)') + '</td><th>PO No.<small>PURCHASE ORDER</small></th><td class="mono">' + esc(r.po_no || '—') + '</td></tr>';
+  h += '<tr><th>검사일<small>INSPECTED</small></th><td class="mono">' + esc(fmtDate(r.inspect_date)) + '</td><th>출하일<small>SHIP DATE</small></th><td class="mono">' + esc(fmtDate(r.ship_date)) + '</td></tr>';
+  h += '</tbody></table>';
+
+  h += '<div class="sh-h">검사 결과 <span>INSPECTION RESULTS · ' + items.length + ' CABLES</span></div>';
+  h += '<table class="sh-res"><colgroup><col style="width:4%"><col style="width:27%"><col style="width:4.5%">';
+  for(var c = 0; c < 2; c++){ h += '<col style="width:4.9%"><col style="width:4.9%"><col style="width:4.9%"><col style="width:4.9%"><col style="width:4.9%"><col style="width:7.75%">'; }
+  h += '</colgroup><thead><tr><th rowspan="2">No</th><th rowspan="2">케이블<small>PART NO. / NAME</small></th><th rowspan="2" class="c">수량<small>QTY</small></th><th class="c" colspan="6">1차 · 씨엘테크<small>STAGE 1 · CL TECH</small></th><th class="c" colspan="6">2차 · BCT<small>STAGE 2 · BCT</small></th></tr><tr>';
+  for(var c2 = 0; c2 < 2; c2++){ for(var k = 0; k < 5; k++) h += '<th class="c">' + NUMS[k] + '</th>'; h += '<th class="c">판정</th>'; }
+  h += '</tr></thead><tbody>';
+  var lastG = null;
+  items.forEach(function(it){
+    if(it.group !== lastG){ lastG = it.group; h += '<tr class="grp"><td colspan="15">' + esc((groups[it.group] || [it.group])[0]) + '</td></tr>'; }
+    h += '<tr><td class="c mono">' + it.no + '</td><td class="nm"><span class="pn">' + esc(it.pn) + '</span>' + esc(it.name) + '</td><td class="c mono">' + qtyCell(r, it) + '</td>';
+    [1, 2].forEach(function(n){
+      for(var k = 0; k < 5; k++) h += ckCell(it, n, k);
+      var j = cJudge(it, n);
+      h += '<td class="c"><span class="jd ' + judgeClass(j) + '">' + (j === 'PASS' ? 'PASS' : j === 'FAIL' ? 'FAIL' : '—') + '</span></td>';
+    });
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  h += '<div class="sh-legend">' + checks.map(function(c, i){ return '<b>' + NUMS[i] + '</b> ' + esc(c.ko); }).join(' &nbsp;·&nbsp; ') + ' &nbsp;|&nbsp; OK 합격 · NG 불합격 · – 해당 없음</div>';
+
+  h += '<div class="sh-trio">';
+  h += '<div class="box"><div class="lbl">1차 판정<span>STAGE 1 · 씨엘테크</span></div>' + big(res1) + '</div>';
+  h += '<div class="box"><div class="lbl">2차 판정<span>STAGE 2 · BCT</span></div>' + big(res2) + '</div>';
+  h += '<div class="box"><div class="lbl">최종 판정<span>OVERALL (1차 + 2차)</span></div>' + big(ov) + '</div>';
+  h += '</div>';
+
+  h += '<div class="sh-h">결재 <span>SIGN-OFF</span></div><div class="sh-sign three">';
+  h += signBox('1차 검사 · 씨엘테크', 'STAGE 1', r.inspector1_name, r.inspector1_sign, r.inspected1_at);
+  h += signBox('2차 검사 · BCT', 'STAGE 2', r.inspector2_name, r.inspector2_sign, r.inspected2_at);
+  h += signBox('승인 · BCT', 'APPROVED', r.approver_name, r.approver_sign, r.approved_at);
+  h += '</div>' + foot(1) + '</section>';
+
+  /* ---- page 2 : 검사 기준 ---- */
+  h += '<section class="sheet">' + wm;
+  h += '<div class="sh-mini"><div><div class="t">검사 기준 · 도면 요약</div><div class="sh-en">INSPECTION CRITERIA (FROM DRAWING)</div></div><div class="r">' + esc(r.report_no || '—') + '<br>' + esc(r.drawing_no || '') + ' ' + esc(r.drawing_rev || '') + '</div></div>';
+  h += '<table class="sh-spec" style="margin-top:8px"><colgroup><col style="width:21%"><col style="width:26%"><col style="width:17%"><col style="width:36%"></colgroup><thead><tr><th>케이블<br><span class="mono">PART NO. / NAME</span></th><th>커넥터 · 자유단<br><span class="mono">A END / B END</span></th><th>전선 · 길이<br><span class="mono">WIRE / LENGTH</span></th><th>핀맵 (자유단 번호 순) / 커넥터 핀 위치<br><span class="mono">PIN MAP</span></th></tr></thead><tbody>';
+  lastG = null;
+  items.forEach(function(it){
+    if(it.group !== lastG){ lastG = it.group; h += '<tr class="grp"><td colspan="4">' + esc((groups[it.group] || [it.group])[0]) + '</td></tr>'; }
+    var pm = (it.pinout || []).map(function(x, i){ return '#' + (i + 1) + ' ' + esc(x); }).join(' · ');
+    h += '<tr><td><span class="mono">' + esc(it.pn) + '</span><br>' + esc(it.name) + '</td>';
+    h += '<td>A: ' + esc(it.connA) + '<br>B: ' + esc(it.connB) + '</td>';
+    h += '<td>' + esc(it.wire) + '<br><span class="mono"><b>' + esc(it.length) + '</b> ± ' + esc(it.tol) + ' mm</span></td>';
+    h += '<td><span class="mono">' + pm + '</span><br><span class="mono">' + (it.cav || []).map(esc).join(' · ') + '</span>' + (it.note ? '<br>※ ' + esc(it.note) : '') + '</td></tr>';
+  });
+  h += '</tbody></table>';
+  h += '<div class="sh-legend" style="margin-top:6px">※ 길이 공차는 도면에 표기가 없어 임시 기준입니다 (확정 전 검토 필요). 넘버링 튜브 : White / 텍스트 Black (H:2.5) · 튜브 직경 Ø2~2.5.</div>';
+  h += foot(2) + '</section>';
+
+  /* ---- page 3 : 포장 · 비고 ---- */
+  h += '<section class="sheet">' + wm;
+  h += '<div class="sh-mini"><div><div class="t">포장 확인 · 비고</div><div class="sh-en">PACKING CHECK · REMARKS</div></div><div class="r">' + esc(r.report_no || '—') + (r.meta && r.meta.pack_doc ? '<br>' + esc(r.meta.pack_doc) : '') + '</div></div>';
+  var mt = r.meta || {};
+  if(pack.length){
+  h += '<div class="sh-h">포장 확인 <span>PACKING' + (mt.pack_scope ? ' · ' + esc(mt.pack_scope).toUpperCase() : '') + '</span></div>';
+  h += '<table class="sh-res sh-pack"><colgroup><col style="width:5%"><col style="width:17%"><col style="width:48%"><col style="width:15%"><col style="width:15%"></colgroup><thead><tr><th>No</th><th>확인 항목</th><th>기준' + (mt.pack_doc ? ' (' + esc(mt.pack_doc) + ')' : '') + '</th><th class="c">1차 씨엘테크</th><th class="c">2차 BCT</th></tr></thead><tbody>';
+  pack.forEach(function(p, i){
+    var j1 = pJudge(p, 1), j2 = pJudge(p, 2);
+    h += '<tr><td class="c mono">' + (i + 1) + '</td><td>' + esc(p.ko) + '</td><td>' + esc(p.hint_ko) + '</td><td class="c"><span class="jd ' + judgeClass(j1) + '">' + judgeText(j1) + '</span></td><td class="c"><span class="jd ' + judgeClass(j2) + '">' + judgeText(j2) + '</span></td></tr>';
+  });
+  h += '</tbody></table>';
+  if(mt.pack_note) h += '<div class="sh-legend">' + esc(mt.pack_note) + '</div>';
+  }
+  h += '<div class="sh-h">도면 Rev 확인 <span>DRAWING REVISION</span></div>';
+  h += '<table class="sh-info"><tbody><tr><th>1차<small>STAGE 1</small></th><td>' + (r.rev_ok1 ? '☑ ' : '☐ ') + esc(r.drawing_no || '') + ' ' + esc(r.drawing_rev || '') + ' 기준으로 검사함</td></tr>';
+  h += '<tr><th>2차<small>STAGE 2</small></th><td>' + (r.rev_ok2 ? '☑ ' : '☐ ') + esc(r.drawing_no || '') + ' ' + esc(r.drawing_rev || '') + ' 기준으로 검사함</td></tr></tbody></table>';
+  h += '<div class="sh-h">비고 · 1차 (씨엘테크) <span>REMARKS · STAGE 1</span></div><div class="sh-remark" style="min-height:60px">' + esc(r.remark1 || '') + '</div>';
+  h += '<div class="sh-h">비고 · 2차 (BCT) <span>REMARKS · STAGE 2</span></div><div class="sh-remark" style="min-height:60px">' + esc(r.remark2 || '') + '</div>';
+  var ngs = [];
+  items.forEach(function(it){ [1, 2].forEach(function(n){ var s = it['s' + n]; if(s && ((s.v || []).some(function(x){ return String(x).toUpperCase() === 'NG'; }) || (s.note && cJudge(it, n) === 'FAIL'))) ngs.push({ it:it, n:n, s:s }); }); });
+  if(ngs.length){
+    h += '<div class="sh-h">불합격 · 메모 <span>NONCONFORMANCE NOTES</span></div><table class="sh-res"><colgroup><col style="width:8%"><col style="width:30%"><col style="width:22%"><col style="width:40%"></colgroup><thead><tr><th>단계</th><th>케이블</th><th>NG 항목</th><th>메모</th></tr></thead><tbody>';
+    ngs.forEach(function(x){
+      var which = (x.s.v || []).map(function(v, k){ return String(v).toUpperCase() === 'NG' ? NUMS[k] + ' ' + ((checks[k] || {}).ko || '') : ''; }).filter(Boolean).join(', ');
+      h += '<tr><td class="c">' + x.n + '차</td><td class="nm"><span class="pn">' + esc(x.it.pn) + '</span>' + esc(x.it.name) + '</td><td>' + esc(which) + '</td><td>' + esc(x.s.note || '') + '</td></tr>';
+    });
+    h += '</tbody></table>';
+  }
+  h += foot(3) + '</section>';
+  return h;
+}
+function fitSheets(){
+  var pane = document.querySelector('.ed-preview'), wrap = document.querySelector('.sheets');
+  if(!pane || !wrap) return;
+  var avail = pane.clientWidth - 48, w = 794;
+  wrap.style.zoom = Math.min(1, Math.max(0.4, avail / w));
+}
+window.addEventListener('resize', fitSheets);
+
+/* =====================================================================
+   Auth flow
+   ===================================================================== */
+async function init(){
+  themeLabel();
+  var sc = null; try{ sc = sessionStorage.getItem(SUP_KEY); }catch(e){}
+  if(sc){ S.mode = 'sup'; S.supCode = sc; return afterSupLogin(); }
+  S.session = loadSession();
+  if(!S.session){ S.view = 'login'; render(); return; }
+  try{ await afterLogin(); }catch(e){ S.view = 'login'; render(); }
+}
+function setUserBar(){
+  var u = document.getElementById('uUser');
+  if(S.mode === 'sup'){
+    u.textContent = '협력사 · 씨엘테크';
+    document.getElementById('uTitle').textContent = 'BCT × HS HiTek · 케이블 1차 출하검사 (협력사)';
+    document.getElementById('uHub').style.display = 'none';
+    document.getElementById('brandLink').setAttribute('href', '#list');
+  }else if(S.mode === 'bct'){
+    u.textContent = S.profile ? S.profile.email + ' · ' + S.profile.role : '';
+    document.getElementById('uTitle').textContent = 'BCT × HS HiTek · 케이블 출하검사성적서 (내부용)';
+    document.getElementById('uHub').style.display = '';
+    document.getElementById('brandLink').setAttribute('href', 'index.html');
+  }else{ u.textContent = ''; }
+}
+async function afterLogin(){
+  var rows = await rest('/profiles?select=role,email&id=eq.' + S.session.user.id);
+  S.profile = rows && rows[0] ? rows[0] : { role:'customer', email:S.session.user.email };
+  if(S.profile.role !== 'admin' && S.profile.role !== 'engineer'){ S.mode = null; S.view = 'forbidden'; render(); return; }
+  S.mode = 'bct'; setUserBar();
+  go(location.hash || '#list');
+}
+async function doLogin(ev){
+  ev.preventDefault();
+  var em = document.getElementById('lgEmail').value.trim(), pw = document.getElementById('lgPw').value;
+  var err = document.getElementById('lgErr'); err.textContent = '';
+  busy(true);
+  try{ S.session = await authToken({ email:em, password:pw }, 'password'); saveSession(S.session); await afterLogin(); }
+  catch(e){ err.textContent = e.message; }
+  finally{ busy(false); }
+}
+async function doSupLogin(ev){
+  ev.preventDefault();
+  var code = document.getElementById('lgCode').value.trim().toUpperCase();
+  var err = document.getElementById('lgErr'); err.textContent = '';
+  if(code.length < 10){ err.textContent = '접근 코드를 입력하세요'; return; }
+  S.supCode = code; S.mode = 'sup';
+  busy(true);
+  try{ await edge('list'); try{ sessionStorage.setItem(SUP_KEY, code); }catch(e){} await afterSupLogin(); }
+  catch(e){ supClear(); err.textContent = niceErr(e.message); }
+  finally{ busy(false); }
+}
+async function afterSupLogin(){
+  setUserBar();
+  go(location.hash && /^#(list|new|r\/)/.test(location.hash) ? location.hash : '#list');
+}
+async function logout(){
+  if(S.mode === 'bct'){
+    try{ if(S.session) await fetch(AUTH + '/logout', { method:'POST', headers:hdr() }); }catch(e){}
+    S.session = null; S.profile = null; saveSession(null);
+  }else supClear();
+  S.mode = null; S.reports = []; S.listLoaded = false; S.specs = null; S.cur = null;
+  setUserBar(); S.view = 'login'; history.replaceState(null, '', location.pathname); render();
+}
+
+/* =====================================================================
+   Routing + nav + login
+   ===================================================================== */
+function go(hash){
+  if(S.view === 'edit' && S.dirty && !confirm('저장하지 않은 변경이 있습니다. 나갈까요?')) return;
+  S.dirty = false;
+  if(location.hash !== hash) history.replaceState(null, '', hash);
+  var m = hash.match(/^#r\/(.+)$/);
+  if(hash === '#new'){ S.view = 'pick'; render(); return loadPick(); }
+  var mn = hash.match(/^#new\/(\d+)$/);
+  if(mn) return openNew(mn[1]);
+  if(m) return openReport(m[1]);
+  if(hash === '#dwg' && S.mode === 'bct'){ S.view = 'dwg'; render(); return loadDwgSpecs(); }
+  if(hash === '#share' && S.mode === 'bct'){ S.view = 'share'; S.newCode = null; render(); return loadAccess(); }
+  S.view = 'list'; render(); loadList();
+}
+window.addEventListener('beforeunload', function(e){ if(S.view === 'edit' && S.dirty){ e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('hashchange', function(){ if(S.mode && S.view !== 'login' && S.view !== 'forbidden') go(location.hash || '#list'); });
+
+function renderNav(){
+  var el = document.getElementById('navLinks');
+  if(!S.mode || S.view === 'login' || S.view === 'forbidden'){ el.innerHTML = ''; return; }
+  var cur = S.view === 'share' ? 'share' : S.view === 'dwg' ? 'dwg' : 'list';
+  el.innerHTML = '<button class="nav-link' + (cur === 'list' ? ' active' : '') + '" onclick="go(\'#list\')">성적서 목록</button>' +
+    (S.mode === 'bct' ? '<button class="nav-link' + (cur === 'dwg' ? ' active' : '') + '" onclick="go(\'#dwg\')">도면 관리</button><button class="nav-link' + (cur === 'share' ? ' active' : '') + '" onclick="go(\'#share\')">협력사 코드</button>' : '') +
+    '<button class="nav-link" onclick="logout()">로그아웃</button>';
+}
+function render(){
+  renderNav();
+  var app = document.getElementById('app');
+  if(S.view === 'loading'){ app.innerHTML = '<div class="empty">불러오는 중…</div>'; return; }
+  if(S.view === 'login'){ app.innerHTML = loginHTML(); return; }
+  if(S.view === 'forbidden'){ app.innerHTML = forbidHTML(); return; }
+  if(S.view === 'list'){ app.innerHTML = listHTML(); return; }
+  if(S.view === 'share'){ app.innerHTML = shareHTML(); return; }
+  if(S.view === 'pick'){ app.innerHTML = pickHTML(); return; }
+  if(S.view === 'dwg'){ app.innerHTML = dwgAdminHTML(); return; }
+  if(S.view === 'edit'){ renderEdit(); return; }
+}
+function loginHTML(){
+  var bct = S.loginTab === 'bct';
+  var h = '<div class="login"><div class="card"><div class="eyebrow">BCT × HS HITEK</div><h1>케이블 출하검사</h1>' +
+    '<p>1차 씨엘테크 → 2차 BCT 순서로 입력하는 검사성적서입니다.</p>' +
+    '<div class="login-tabs"><button class="tab' + (bct ? ' active' : '') + '" type="button" onclick="S.loginTab=\'bct\';render()">BCT 계정</button>' +
+    '<button class="tab' + (!bct ? ' active' : '') + '" type="button" onclick="S.loginTab=\'sup\';render()">협력사 (씨엘테크)</button></div>';
+  if(bct){
+    h += '<form onsubmit="doLogin(event)"><div class="field"><label for="lgEmail">이메일</label><input id="lgEmail" type="email" autocomplete="username" required></div>' +
+      '<div class="field"><label for="lgPw">비밀번호</label><input id="lgPw" type="password" autocomplete="current-password" required></div>' +
+      '<div class="err" id="lgErr"></div><button class="btn btn-primary" style="width:100%" type="submit">로그인</button></form>';
+  }else{
+    h += '<form onsubmit="doSupLogin(event)"><div class="field"><label for="lgCode">접근 코드 (BCT가 전달한 코드)</label><input id="lgCode" class="mono" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required style="text-transform:uppercase;letter-spacing:.08em"></div>' +
+      '<div class="err" id="lgErr"></div><button class="btn btn-primary" style="width:100%" type="submit">입장</button></form>';
+  }
+  return h + '</div></div>';
+}
+function forbidHTML(){
+  return '<div class="login"><div class="card"><h1>접근 권한 없음</h1><p>이 화면은 BCT 내부 계정(admin · engineer)만 쓸 수 있습니다. 협력사는 접근 코드로 입장하세요.</p>' +
+    '<button class="btn btn-ghost" style="width:100%" onclick="S.loginTab=\'sup\';logout()">협력사 입장으로 이동</button></div></div>';
+}
+
+/* =====================================================================
+   List
+   ===================================================================== */
+async function loadList(){
+  try{
+    S.reports = await apiList(); S.listLoaded = true;
+    if(S.view === 'list') render();
+  }catch(e){ toast(e.message, true); }
+}
+function listHTML(){
+  var counts = { all:S.reports.length, s1_draft:0, s1_done:0, s2_done:0, approved:0 };
+  S.reports.forEach(function(r){ counts[r.status]++; });
+  var q = S.q.trim().toLowerCase();
+  var rows = S.reports.filter(function(r){
+    if(S.filter !== 'all' && r.status !== S.filter) return false;
+    if(q && (String(r.report_no) + ' ' + String(r.model) + ' ' + String(r.po_no)).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  var h = '<div class="wrap"><div class="page-head"><div><div class="eyebrow">01 · QUALITY · CABLE HARNESS</div><h1>케이블 출하검사성적서</h1><p>1차(씨엘테크)가 먼저 검사하고 서명하면, 2차(BCT)가 같은 항목을 다시 검사해 서명합니다. 두 단계가 모두 합격이어야 최종 합격입니다.</p></div>' +
+    '<button class="btn btn-primary" onclick="go(\'#new\')">새 성적서 <span aria-hidden="true">+</span></button></div></div>';
+  h += '<section class="band"><div class="wrap"><div class="toolbar"><div class="tabs">';
+  [['all','전체'],['s1_draft','1차 작성 중'],['s1_done','BCT 검사 대기'],['s2_done','승인 대기'],['approved','승인']].forEach(function(f){
+    if(S.mode === 'sup' && (f[0] === 's2_done')) return;
+    h += '<button class="tab' + (S.filter === f[0] ? ' active' : '') + '" onclick="S.filter=\'' + f[0] + '\';render()">' + f[1] + '<span class="n">' + counts[f[0]] + '</span></button>';
+  });
+  h += '</div><input class="search" type="search" placeholder="번호 · 모델 · PO 검색" value="' + esc(S.q) + '" oninput="S.q=this.value;var p=this.selectionStart;render();var s=document.querySelector(\'.search\');s.focus();s.setSelectionRange(p,p)"></div>';
+  h += '<div class="card"><div class="tbl-wrap">';
+  if(!S.listLoaded) h += '<div class="empty">불러오는 중…</div>';
+  else if(!rows.length) h += '<div class="empty"><b>성적서가 없습니다</b>"새 성적서"로 첫 검사를 시작하세요.</div>';
+  else{
+    h += '<table class="list"><thead><tr><th>성적서 번호</th><th>모델</th><th>유형</th><th>PO</th><th>수량</th><th>검사일</th><th>출하일</th><th>1차</th><th>2차</th><th>최종</th><th>상태</th><th>1차 검사자</th><th>수정</th></tr></thead><tbody>';
+    rows.forEach(function(r){
+      h += '<tr onclick="go(\'#r/' + r.id + '\')"><td class="mono"><b>' + esc(r.report_no) + '</b></td><td>' + esc(r.model || '—') + '</td><td>' + typePill(r.inspect_type) + '</td><td class="mono">' + esc(r.po_no || '—') + '</td><td class="mono">' + (r.qty != null ? esc(r.qty) + ' SET' : '—') + '</td>' +
+        '<td class="mono">' + esc(fmtDate(r.inspect_date)) + '</td><td class="mono">' + esc(fmtDate(r.ship_date)) + '</td>' +
+        '<td>' + judgePill(r.result1) + '</td><td>' + judgePill(r.result2) + '</td><td>' + judgePill(r.overall) + '</td><td>' + statusPill(r.status) + '</td>' +
+        '<td>' + esc(r.inspector1_name || '—') + '</td><td class="mono" style="font-size:13px;color:var(--graphite)">' + esc(fmtDT(r.updated_at)) + '</td></tr>';
+    });
+    h += '</tbody></table>';
+  }
+  return h + '</div></div></div></section>';
+}
+
+/* =====================================================================
+   협력사 코드 (admin)
+   ===================================================================== */
+async function loadAccess(){
+  if(!isAdmin()){ S.access = []; render(); return; }
+  try{ S.access = await rest('/hshitek_supplier_access?select=label,active,created_at&order=created_at.desc&limit=5'); }catch(e){ S.access = []; }
+  if(S.view === 'share') render();
+}
+function shareHTML(){
+  var adm = isAdmin(), act = (S.access || []).filter(function(a){ return a.active; })[0];
+  var url = new URL('bct_hshitek_cable.html', location.href).href;
+  var h = '<div class="wrap"><div class="page-head"><div><div class="eyebrow">SUPPLIER ACCESS</div><h1>협력사 코드</h1><p>씨엘테크는 계정 없이 접근 코드로 입장해 1차 검사만 입력합니다. 코드를 바꾸면 이전 코드는 바로 막힙니다.</p></div></div></div>';
+  h += '<section class="band"><div class="wrap"><div class="card" style="padding:32px;max-width:720px">';
+  h += '<div class="eyebrow">협력사 입력 화면 (이 페이지 주소)</div><div class="mono" style="font-size:14px;word-break:break-all;margin-bottom:24px">' + esc(url) + '</div><div class="eyebrow">현재 코드</div>';
+  if(!adm) h += '<p style="color:var(--charcoal)">코드 발급은 admin만 할 수 있습니다</p>';
+  else{
+    h += act ? '<p style="margin:0 0 16px"><span class="status st-approved">사용 중</span> <span class="mono" style="font-size:13px;margin-left:8px">발급 ' + esc(fmtDT(act.created_at)) + '</span></p>' : '<p style="color:var(--charcoal);margin:0 0 16px">아직 발급된 코드가 없습니다</p>';
+    if(S.newCode) h += '<div class="code-out">' + esc(S.newCode) + '</div><p style="color:var(--charcoal);margin:0 0 16px;font-size:14px">이 코드는 지금 한 번만 보입니다. 씨엘테크 담당자에게 전달하세요.</p><button class="btn btn-primary" onclick="copyCode()">복사</button>';
+    else h += '<button class="btn btn-primary" onclick="issueCode()">새 코드 발급</button>';
+  }
+  return h + '</div></div></section>';
+}
+function genCode(){
+  var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint32Array(12), s = '';
+  crypto.getRandomValues(b);
+  for(var i = 0; i < 12; i++){ s += A[b[i] % A.length]; if(i === 3 || i === 7) s += '-'; }
+  return s;
+}
+async function issueCode(){
+  if(!confirm('새 코드를 발급하면 지금 코드는 바로 막힙니다. 발급할까요?')) return;
+  var code = genCode();
+  busy(true);
+  try{ await rest('/rpc/hshitek_set_supplier_code', { method:'POST', body:{ p_code:code, p_label:'씨엘테크' } }); S.newCode = code; await loadAccess(); }
+  catch(e){ toast(e.message, true); }
+  finally{ busy(false); }
+}
+function copyCode(){ if(navigator.clipboard) navigator.clipboard.writeText(S.newCode).then(function(){ toast('복사했습니다'); }); }
+
+/* =====================================================================
+   모델 선택 (새 성적서)
+   ===================================================================== */
+async function loadPick(){
+  try{ await apiSpecs(); if(S.view === 'pick') render(); }catch(e){ toast(e.message, true); }
+}
+function pickHTML(){
+  var h = '<div class="wrap"><div class="page-head"><div><div class="eyebrow">NEW REPORT</div><h1>모델 선택</h1><p>검사할 케이블 모델과 도면 개정을 고르세요. 성적서는 선택한 시점의 검사 기준(케이블 목록 · 핀맵)을 복사해 시작합니다.</p></div>' +
+    '<button class="btn btn-ghost" onclick="go(\'#list\')">← 목록</button></div></div><section class="band"><div class="wrap">';
+  if(!S.specs) h += '<div class="empty">불러오는 중…</div>';
+  else if(!S.specs.length) h += '<div class="card"><div class="empty"><b>등록된 검사 기준이 없습니다</b>hshitek_cable_spec 에 모델을 추가하세요.</div></div>';
+  else{
+    h += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px">';
+    S.specs.forEach(function(s){
+      h += '<button type="button" class="card" style="text-align:left;padding:24px;border:none;cursor:pointer;color:inherit" onclick="go(\'#new/' + s.id + '\')">' +
+        '<div class="eyebrow">' + esc((s.meta && s.meta.title) || 'CABLE HARNESS') + '</div>' +
+        '<div style="font-family:var(--font-head);font-size:26px;font-weight:700;letter-spacing:-.01em;margin-bottom:10px">' + esc(s.model) + '</div>' +
+        '<div class="mono" style="font-size:13px;line-height:1.7">' + esc(s.drawing_no) + '<br>' + esc(s.drawing_rev) + '<br>케이블 ' + esc(s.n) + '종 · SPEC ' + esc(s.spec_rev) + '</div>' +
+        '<div style="margin-top:14px"><span class="status st-s1_done">이 모델로 시작</span></div></button>';
+    });
+    h += '</div>';
+  }
+  return h + '</div></section>';
+}
+
+/* =====================================================================
+   Editor
+   ===================================================================== */
+function uuid(){ return crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c){ var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }); }
+function defStage(){
+  if(S.mode === 'sup') return 1;
+  return S.cur.status === 's1_draft' ? 1 : 2;
+}
+async function openNew(specId){
+  S.view = 'loading'; render();
+  try{
+    var sp = await apiSpec(specId);
+    S.cur = {
+      id:uuid(), report_no:null, model:sp.model, drawing_no:sp.drawing_no, drawing_rev:sp.drawing_rev, spec_rev:sp.spec_rev, spec_id:sp.id, meta:sp.meta || {},
+      inspect_type:'new', po_no:'', qty:null, inspect_date:today(), ship_date:null, groups:sp.groups, checks:sp.checks,
+      items:sp.cables.map(function(c){ var o = JSON.parse(JSON.stringify(c)); o.s1 = { v:[null,null,null,null,null], note:'' }; return o; }),
+      pack:sp.pack.map(function(p){ var o = JSON.parse(JSON.stringify(p)); o.s1 = null; return o; }),
+      status:'s1_draft', rev_ok1:false, rev_ok2:false, remark1:'', remark2:'',
+      inspector1_name:S.mode === 'sup' ? '' : defaultName()
+    };
+    S.isNew = true; S.dirty = false; S.stage = 1; S.view = 'edit'; render();
+  }catch(e){ toast(e.message, true); S.view = 'pick'; render(); loadPick(); }
+}
+function defaultName(){ return S.profile ? String(S.profile.email || '').split('@')[0] : ''; }
+async function openReport(id){
+  S.view = 'loading'; render();
+  try{
+    var r = await apiGet(id);
+    if(!r){ toast('성적서를 찾을 수 없습니다', true); return go('#list'); }
+    S.cur = r; S.isNew = false; S.dirty = false; S.stage = defStage();
+    S.view = 'edit'; render();
+  }catch(e){ toast(e.message, true); }
+}
+function markDirty(){ S.dirty = true; var el = document.getElementById('dirtyTag'); if(el){ el.textContent = '저장 안 됨'; el.className = 'status st-s1_draft'; } }
+function typeField(r, head){
+  var t = r.inspect_type || 'new', s = '<div class="field"><label>검사 유형</label><div class="seg">';
+  [['new', '신품', 'on-ok'], ['nc', '부적합품', 'on-ng']].forEach(function(b){
+    s += '<button type="button" class="' + (t === b[0] ? b[2] : '') + '"' + (head ? ' onclick="setType(\'' + b[0] + '\')"' : ' disabled') + '>' + b[1] + '</button>';
+  });
+  return s + '</div></div>';
+}
+function setType(t){ S.cur.inspect_type = t; markDirty(); renderEdit(); }
+function setF(k, v){ S.cur[k] = v; markDirty(); renderPreview(); }
+function renderPreview(){
+  var el = document.getElementById('sheets'); if(!el || !S.cur) return;
+  el.innerHTML = sheetsHTML(S.cur);
+  fitSheets();
+}
+function progress(){
+  var n = S.stage, r = S.cur;
+  var j = r.items.filter(function(it){ return cJudge(it, n) != null; }).length;
+  var p = r.pack.filter(function(x){ return pJudge(x, n) != null; }).length;
+  return { j:j, tj:r.items.length, p:p, tp:r.pack.length };
+}
+
+function cardHTML(i){
+  var it = S.cur.items[i], n = S.stage, ed = editable(n), checks = S.cur.checks || [];
+  var s = stg(it, n), j = cJudge(it, n);
+  var h = '<div class="cb' + (j === 'FAIL' ? ' fail' : '') + '" id="cb' + i + '"><div class="cb-head"><span class="cb-no">' + pad2(it.no) + '</span><div><div class="cb-name" style="cursor:pointer" title="클릭하면 이 케이블의 도면을 엽니다" onclick="openDwg(' + i + ')">' + esc(it.name) + '</div><div class="cb-pn">' + esc(it.pn) + '</div></div>' + judgePill(j) + '</div>';
+  h += '<div class="cb-spec"><div><b>A단</b>' + esc(it.connA) + '</div><div><b>B단</b>' + esc(it.connB) + '</div><div><b>전선</b>' + esc(it.wire) + ' · <span class="pm">' + esc(it.length) + ' ± ' + esc(it.tol) + ' mm</span></div>' +
+    '<div><b>핀맵</b><span class="pm">' + (it.pinout || []).map(function(x, k){ return '#' + (k + 1) + ' ' + esc(x); }).join(' · ') + '</span></div>' +
+    '<div><b>커넥터 핀</b><span class="pm">' + (it.cav || []).map(esc).join(' · ') + '</span></div></div>';
+  if(it.note) h += '<div class="cb-note">※ ' + esc(it.note) + '</div>';
+  if(n === 2){ var j1 = cJudge(it, 1); h += '<div class="cb-note">1차 결과 <span class="chip ' + judgeClass(j1) + '">' + judgeText(j1) + '</span></div>'; }
+  h += '<div class="ck-row"><div class="lb2">수량<small>이번 검사 수량 · 비우면 ' + (n === 2 ? '1차 수량' : '전체 수량') + '(' + (effQty(S.cur, it, n === 2 ? 1 : 0) != null ? esc(effQty(S.cur, it, n === 2 ? 1 : 0)) : '미입력') + ')</small></div>' +
+    '<input class="mono" style="width:90px;height:34px;border:1px solid var(--hairline-strong);border-radius:var(--r-md);padding:0 10px;background:var(--paper)" type="number" min="1" max="9999" step="1" value="' + (s.qty != null ? esc(s.qty) : '') + '" placeholder="' + (effQty(S.cur, it, n === 2 ? 1 : 0) != null ? esc(effQty(S.cur, it, n === 2 ? 1 : 0)) : '') + '" oninput="setQty(' + i + ',this.value)"' + (ed ? '' : ' readonly') + '> <span style="font-size:13px;color:var(--graphite)">개</span></div>';
+  checks.forEach(function(c, k){
+    var v = String((s.v || [])[k] || '').toUpperCase();
+    var hint = k === 2 ? '기준 ' + it.length + ' ± ' + it.tol + ' mm — 줄자 실측 후 합 / 부 선택' : c.hint_ko;
+    h += '<div class="ck-row"><div class="lb2">' + NUMS[k] + ' ' + esc(c.ko) + '<small>' + esc(hint) + '</small></div><div class="seg">';
+    [['OK','on-ok','합격'],['NG','on-ng','불합격'],['NA','on-na','N/A']].forEach(function(b){
+      h += '<button type="button" class="' + (v === b[0] ? b[1] : '') + '"' + (ed ? ' onclick="setCk(' + i + ',' + k + ',\'' + b[0] + '\')"' : ' disabled') + '>' + b[2] + '</button>';
+    });
+    h += '</div></div>';
+  });
+  h += '<div class="cb-foot"><button class="btn btn-outline btn-sm" type="button" onclick="openDwg(' + i + ')">도면 보기</button>';
+  if(ed) h += '<button class="btn btn-ghost btn-sm" type="button" onclick="cardAll(' + i + ',\'OK\')">✓ 전체 합격</button><button class="btn btn-ghost btn-sm" type="button" onclick="cardAll(' + i + ',null)">↺ 초기화</button>';
+  h += '<input placeholder="메모 (불합격 사유 · 조치 등)" value="' + esc(s.note || '') + '" oninput="stg(S.cur.items[' + i + '],' + n + ').note=this.value;markDirty();renderPreview()"' + (ed ? '' : ' readonly') + '></div></div>';
+  return h;
+}
+function refreshCard(i){
+  var el = document.getElementById('cb' + i); if(!el) return;
+  var tmp = document.createElement('div'); tmp.innerHTML = cardHTML(i);
+  el.replaceWith(tmp.firstChild);
+  refreshProgress(); renderPreview();
+}
+function refreshProgress(){
+  var p = progress(), el = document.getElementById('prog2');
+  if(el) el.textContent = '판정 ' + p.j + '/' + p.tj + ' · 포장 ' + p.p + '/' + p.tp;
+}
+function setCk(i, k, v){
+  var s = stg(S.cur.items[i], S.stage), cur = String(s.v[k] || '').toUpperCase();
+  s.v[k] = cur === v ? null : v;
+  markDirty(); refreshCard(i);
+}
+function setQty(i, v){ var s = stg(S.cur.items[i], S.stage); v = String(v).trim(); s.qty = v === '' ? null : parseInt(v, 10); if(s.qty !== null && !(s.qty >= 1)) s.qty = null; markDirty(); renderPreview(); }
+function cardAll(i, v){ var s = stg(S.cur.items[i], S.stage); for(var k = 0; k < 5; k++) s.v[k] = v; markDirty(); refreshCard(i); }
+function bulkAll(v){
+  if(!confirm(v ? '현재 단계의 모든 케이블 항목을 "합격"으로 처리합니다. 기존 입력은 덮어씁니다. 계속할까요?' : '현재 단계의 모든 케이블 입력을 지웁니다. 계속할까요?')) return;
+  S.cur.items.forEach(function(it){ var s = stg(it, S.stage); for(var k = 0; k < 5; k++) s.v[k] = v; });
+  markDirty(); renderEdit();
+}
+function setPack(i, v){
+  var p = S.cur.pack[i], k = 's' + S.stage;
+  p[k] = String(p[k] || '').toUpperCase() === v ? null : v;
+  markDirty(); renderEdit();
+}
+function packAll(v){ S.cur.pack.forEach(function(p){ p['s' + S.stage] = v; }); markDirty(); renderEdit(); }
+function setStage(n){ S.stage = n; renderEdit(); }
+
+function renderEdit(){
+  var r = S.cur, n = S.stage, ed = editable(n), head = r.status === 's1_draft';
+  var pr = progress(), grp = null;
+  var h = '<div class="ed"><div class="ed-form no-print">';
+  h += '<div class="ed-bar"><button class="back" onclick="go(\'#list\')">← 목록</button><div style="display:flex;gap:8px">' +
+    (ed || head ? '<button class="btn btn-ghost btn-sm" onclick="saveDraft()">저장</button>' : '') +
+    '<button class="btn btn-outline btn-sm" onclick="printReport()">PDF · 인쇄</button></div></div>';
+  h += '<div class="ed-title"><h2 class="mono" style="font-family:var(--font-head)">' + esc(r.report_no || '새 성적서') + '</h2>' + statusPill(r.status) +
+    '<span id="dirtyTag" class="status ' + (S.dirty ? 'st-s1_draft' : 'j-open') + '">' + (S.dirty ? '저장 안 됨' : (S.isNew ? '새 성적서' : '저장됨')) + '</span></div>';
+  h += '<div class="ed-meta">' + esc(r.model) + ((r.meta && r.meta.title) ? ' ' + esc(r.meta.title) : '') + ' · ' + esc(r.drawing_no) + ' ' + esc(r.drawing_rev) + ' · SPEC ' + esc(r.spec_rev) + (r.updated_at ? ' · ' + esc(fmtDT(r.updated_at)) : '') + '</div>';
+  if(r.status === 's1_done') h += '<div class="notice">' + statusPill('s1_done') + '<span>' + (S.mode === 'sup' ? '1차 서명이 끝났습니다. 이제 BCT가 2차 검사를 합니다. 수정이 필요하면 BCT에 반려를 요청하세요.' : '1차(씨엘테크) 서명이 끝났습니다. 2차 검사를 진행하세요. 1차 내용이 틀리면 "1차로 반려"를 누르세요.') + '</span></div>';
+  if(r.status === 's2_done') h += '<div class="notice">' + statusPill('s2_done') + '<span>2차 서명이 끝났습니다. admin 승인을 기다립니다.</span></div>';
+  if(r.status === 'approved') h += '<div class="notice">' + statusPill('approved') + '<span>승인된 성적서입니다. 내용은 잠겨 있습니다.</span></div>';
+
+  /* 01 문서 정보 */
+  var ro = head ? '' : ' readonly';
+  h += '<div class="sec"><div class="sec-h"><span class="n">01</span><span class="t">문서 · 거래 정보</span></div>';
+  h += '<div class="grid2">' + typeField(r, head) +
+    '<div class="field"><label>PO No.</label><input class="mono" value="' + esc(r.po_no || '') + '" oninput="setF(\'po_no\',this.value)"' + ro + '></div>' +
+    '<div class="field"><label>전체 수량 (SET)</label><input class="mono" type="number" min="1" max="9999" step="1" value="' + (r.qty != null ? esc(r.qty) : '') + '" oninput="setF(\'qty\',this.value===\'\'?null:parseInt(this.value,10))"' + ro + '></div>' +
+    '<div class="field"><label>검사일</label><input type="date" value="' + esc(r.inspect_date || '') + '" oninput="setF(\'inspect_date\',this.value)"' + ro + '></div>' +
+    '<div class="field"><label>출하일</label><input type="date" value="' + esc(r.ship_date || '') + '" oninput="setF(\'ship_date\',this.value||null)"' + ro + '></div></div></div>';
+
+  /* 02 단계 · 도면 확인 */
+  h += '<div class="sec"><div class="sec-h"><span class="n">02</span><span class="t">검사 단계 · 도면 확인</span></div>';
+  if(S.mode === 'bct'){
+    h += '<div class="stage-tabs"><button class="tab' + (n === 1 ? ' active' : '') + '" onclick="setStage(1)">1차 · 씨엘테크' + (stageDone(1) ? '<span class="n">서명</span>' : '') + '</button>' +
+      '<button class="tab' + (n === 2 ? ' active' : '') + '" onclick="setStage(2)">2차 · BCT' + (stageDone(2) ? '<span class="n">서명</span>' : '') + '</button></div>';
+  }
+  if(n === 2 && r.status === 's1_draft') h += '<div class="notice"><span>1차(씨엘테크) 서명 후에 2차를 입력할 수 있습니다.</span></div>';
+  var rk = n === 1 ? 'rev_ok1' : 'rev_ok2';
+  h += '<label class="revbox"><input type="checkbox" ' + (r[rk] ? 'checked ' : '') + (ed ? '' : 'disabled ') + 'onchange="setF(\'' + rk + '\',this.checked)"><span>검사 전에 <b>' + esc(r.drawing_no) + ' ' + esc(r.drawing_rev) + '</b> 최신 도면(개정 이력 포함)과 대조했습니다. <small style="display:block;color:var(--graphite)">구도면(Rev.0 등)으로 작업하는 것을 막기 위한 확인입니다.</small></span></label></div>';
+
+  /* 03 케이블 */
+  h += '<div class="sec"><div class="sec-h"><span class="n">03</span><span class="t">케이블별 검사 · ' + (n === 1 ? '1차' : '2차') + '</span><span class="s mono" id="prog2">판정 ' + pr.j + '/' + pr.tj + ' · 포장 ' + pr.p + '/' + pr.tp + '</span></div>';
+  h += '<div class="assume">길이 공차는 도면에 표기가 없어 임시 기준(±5 · ±10 · ±30 mm)입니다. 확정 전 검토가 필요합니다.</div>';
+  if(ed) h += '<div class="bulk"><button class="btn btn-ghost btn-sm" onclick="bulkAll(\'OK\')">전체 케이블 합격 처리</button><button class="btn btn-ghost btn-sm" onclick="bulkAll(null)">전체 초기화</button></div>';
+  r.items.forEach(function(it, i){
+    if(it.group !== grp){ grp = it.group; h += '<div class="cb-grp">' + esc(((r.groups || {})[it.group] || [it.group])[0]) + '</div>'; }
+    h += cardHTML(i);
+  });
+  h += '</div>';
+
+  /* 04 포장 (spec에 포장 항목이 있는 모델만) */
+  var pm = r.meta || {};
+  if(r.pack.length){
+  h += '<div class="sec"><div class="sec-h"><span class="n">04</span><span class="t">포장 확인' + (pm.pack_scope ? ' · ' + esc(pm.pack_scope) : '') + '</span></div>';
+  if(pm.pack_note) h += '<div class="assume">' + esc(pm.pack_note) + (pm.pack_doc ? ' (' + esc(pm.pack_doc) + ')' : '') + '</div>';
+  if(ed) h += '<div class="bulk"><button class="btn btn-ghost btn-sm" onclick="packAll(\'OK\')">포장 전체 OK</button><button class="btn btn-ghost btn-sm" onclick="packAll(null)">초기화</button></div>';
+  r.pack.forEach(function(p, i){
+    var v = String(p['s' + n] || '').toUpperCase();
+    h += '<div class="cb"><div class="ck-row" style="margin-left:0"><div class="lb2">' + (i + 1) + '. ' + esc(p.ko) + '<small>' + esc(p.hint_ko) + '</small></div><div class="seg">';
+    [['OK','on-ok','합격'],['NG','on-ng','불합격'],['NA','on-na','N/A']].forEach(function(b){
+      h += '<button type="button" class="' + (v === b[0] ? b[1] : '') + '"' + (ed ? ' onclick="setPack(' + i + ',\'' + b[0] + '\')"' : ' disabled') + '>' + b[2] + '</button>';
+    });
+    h += '</div></div></div>';
+  });
+  h += '</div>';
+  }
+
+  /* 05 비고 */
+  var rm = n === 1 ? 'remark1' : 'remark2';
+  h += '<div class="sec"><div class="sec-h"><span class="n">' + (r.pack.length ? '05' : '04') + '</span><span class="t">비고 · ' + (n === 1 ? '1차' : '2차') + '</span></div>' +
+    '<div class="field"><textarea oninput="setF(\'' + rm + '\',this.value)"' + (ed ? '' : ' readonly') + ' placeholder="성적서에 표시됩니다 (선택)">' + esc(r[rm] || '') + '</textarea></div></div>';
+
+  /* 06 서명 */
+  h += '<div class="sec"><div class="sec-h"><span class="n">' + (r.pack.length ? '06' : '05') + '</span><span class="t">서명 · 결재</span></div><div class="sign-grid' + (S.mode === 'sup' ? ' one' : '') + '">';
+  h += signPanel(1);
+  if(S.mode === 'bct'){ h += signPanel(2); h += approvePanel(); }
+  h += '</div><div class="actions-bottom">';
+  if(S.mode === 'bct'){
+    if(r.status === 's1_done') h += '<button class="btn btn-ghost btn-sm" onclick="moveTo(\'s1_draft\',\'1차(씨엘테크)로 반려합니다. 1차 서명이 지워지고 2차 입력도 비워집니다. 계속할까요?\',\'1차로 반려했습니다\')">1차로 반려</button>';
+    if(r.status === 's2_done') h += '<button class="btn btn-ghost btn-sm" onclick="moveTo(\'s1_done\',\'2차 서명을 지우고 2차 작성 상태로 되돌립니다. 계속할까요?\',\'2차 작성 상태로 되돌렸습니다\')">2차 되돌리기</button>';
+    if(r.status === 'approved' && isAdmin()) h += '<button class="btn btn-danger btn-sm" onclick="moveTo(\'s2_done\',\'승인을 취소합니다. 계속할까요?\',\'승인을 취소했습니다\')">승인 취소</button>';
+    if(isAdmin() && !S.isNew && r.status !== 'approved') h += '<button class="btn btn-danger btn-sm" onclick="deleteReport()">삭제</button>';
+  }
+  h += '</div></div></div><div class="ed-preview"><div class="sheets" id="sheets"></div></div></div>';
+  document.getElementById('app').innerHTML = h;
+  renderPreview();
+  initPad('padI1'); initPad('padI2'); initPad('padA');
+  bindPadDrop('padI1'); bindPadDrop('padI2'); bindPadDrop('padA');
+}
+function signImg(src){ return src ? '<img class="sign-img" src="' + src + '" alt="signature">' : '<div class="sign-wait">—</div>'; }
+function signPanel(n){
+  var r = S.cur, nm = r['inspector' + n + '_name'], sg = r['inspector' + n + '_sign'], at = r['inspected' + n + '_at'];
+  var title = n === 1 ? '1차 검사자 · 씨엘테크' : '2차 검사자 · BCT';
+  var h = '<div class="sign-box"><h4>' + title + (at ? '<span class="mono" style="font-size:12px;color:var(--graphite)">' + esc(fmtDT(at)) + '</span>' : '') + '</h4>';
+  if(editable(n) && S.stage === n){
+    h += '<div class="field" style="margin-bottom:8px"><input id="insName' + n + '" placeholder="이름" value="' + esc(nm || (n === 2 ? defaultName() : '')) + '" oninput="S.cur.inspector' + n + '_name=this.value;markDirty()"></div>' +
+      '<canvas class="pad" id="padI' + n + '" aria-label="서명"></canvas>' +
+      '<div class="act"><button class="btn btn-ghost btn-sm" onclick="clearPad(\'padI' + n + '\')">지우기</button>' + loadBtn('padI' + n) + '<button class="btn btn-primary btn-sm" onclick="submitStage(' + n + ')">' + (n === 1 ? '1차 검사 완료 · 서명 제출' : '2차 검사 완료 · 서명 제출') + '</button></div>';
+  }else if(sg){
+    h += signImg(sg) + '<div class="sm">' + esc(nm || '') + '</div>';
+  }else{
+    h += '<div class="sign-wait">' + (n === 1 ? '1차 검사 후 서명' : (S.cur.status === 's1_draft' ? '1차 서명 후 입력 가능' : '2차 검사 후 서명')) + '</div>';
+  }
+  return h + '</div>';
+}
+function approvePanel(){
+  var r = S.cur;
+  var h = '<div class="sign-box"><h4>승인 · BCT' + (r.approved_at ? '<span class="mono" style="font-size:12px;color:var(--graphite)">' + esc(fmtDT(r.approved_at)) + '</span>' : '') + '</h4>';
+  if(r.status === 'approved') h += signImg(r.approver_sign) + '<div class="sm">' + esc(r.approver_name || '') + '</div>';
+  else if(r.status === 's2_done' && isAdmin()){
+    h += '<div class="field" style="margin-bottom:8px"><input id="apName" placeholder="이름" value="' + esc(defaultName()) + '"></div><canvas class="pad" id="padA" aria-label="서명"></canvas>' +
+      '<div class="act"><button class="btn btn-ghost btn-sm" onclick="clearPad(\'padA\')">지우기</button>' + loadBtn('padA') + '<button class="btn btn-primary btn-sm" onclick="approveReport()">승인</button></div>';
+  }else h += '<div class="sign-wait">' + (r.status === 's2_done' ? 'admin 승인 대기' : '2차 서명 후 승인할 수 있습니다') + '</div>';
+  return h + '</div>';
+}
+
+/* ===== signature pad ===== */
+function initPad(id){
+  var c = document.getElementById(id); if(!c) return;
+  var dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+  ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1a1a1a'; ctx.fillStyle = '#1a1a1a';
+  c.dataset.empty = '1';
+  var down = false, last = null;
+  function pt(e){ var r = c.getBoundingClientRect(); return { x:e.clientX - r.left, y:e.clientY - r.top }; }
+  c.addEventListener('pointerdown', function(e){ down = true; c.setPointerCapture(e.pointerId); last = pt(e); ctx.beginPath(); ctx.arc(last.x, last.y, 1.1, 0, 7); ctx.fill(); c.dataset.empty = '0'; });
+  c.addEventListener('pointermove', function(e){ if(!down) return; var p = pt(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ c.addEventListener(ev, function(){ down = false; }); });
+}
+function clearPad(id){
+  var c = document.getElementById(id); if(!c) return;
+  var ctx = c.getContext('2d'); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.restore();
+  c.dataset.empty = '1';
+}
+function loadBtn(id){
+  return '<label class="btn btn-ghost btn-sm" title="서명 이미지(PNG·JPG) 불러오기 · 흰 배경은 자동으로 지웁니다. 패드에 끌어다 놓아도 됩니다.">불러오기' +
+    '<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="loadSignFile(this,\'' + id + '\')"></label>';
+}
+function loadSignFile(input, id){ var f = input.files && input.files[0]; input.value = ''; if(f) placeSignImage(f, id); }
+async function placeSignImage(file, id){
+  var c = document.getElementById(id); if(!c) return;
+  if(!/^image\/(png|jpe?g|webp)$/i.test(file.type)) return toast('PNG · JPG · WEBP 이미지만 불러올 수 있습니다', true);
+  if(file.size > 10 * 1024 * 1024) return toast('10 MB 이하 이미지만 불러올 수 있습니다', true);
+  var bmp;
+  try{ bmp = await createImageBitmap(file, { imageOrientation:'from-image' }); }catch(e){ return toast('PNG · JPG · WEBP 이미지만 불러올 수 있습니다', true); }
+  var s = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+  var w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s));
+  var wc = document.createElement('canvas'); wc.width = w; wc.height = h;
+  var wx = wc.getContext('2d'); wx.drawImage(bmp, 0, 0, w, h); if(bmp.close) bmp.close();
+  var img = wx.getImageData(0, 0, w, h), d = img.data;
+  var HI = 225, LO = 150, x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for(var i = 0; i < d.length; i += 4){
+    var lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    var a = lum >= HI ? 0 : lum <= LO ? 255 : Math.round(255 * (HI - lum) / (HI - LO));
+    a = Math.min(a, d[i + 3]); d[i + 3] = a;
+    if(a > 40){ var p = i / 4, px = p % w, py = (p - px) / w; if(px < x0) x0 = px; if(px > x1) x1 = px; if(py < y0) y0 = py; if(py > y1) y1 = py; }
+  }
+  if(x1 < 0) return toast('이미지에서 서명을 찾지 못했습니다 (배경이 너무 어둡거나 비어 있음)', true);
+  wx.putImageData(img, 0, 0);
+  var pad = 4; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+  var cw = x1 - x0 + 1, ch = y1 - y0 + 1, m = Math.round(Math.min(c.width, c.height) * 0.08);
+  var k = Math.min((c.width - 2 * m) / cw, (c.height - 2 * m) / ch), dw = cw * k, dh = ch * k;
+  clearPad(id);
+  var ctx = c.getContext('2d'); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(wc, x0, y0, cw, ch, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh); ctx.restore();
+  c.dataset.empty = '0';
+}
+function bindPadDrop(id){
+  var c = document.getElementById(id); if(!c) return;
+  c.addEventListener('dragover', function(e){ e.preventDefault(); c.style.borderColor = 'var(--primary)'; });
+  c.addEventListener('dragleave', function(){ c.style.borderColor = ''; });
+  c.addEventListener('drop', function(e){ e.preventDefault(); c.style.borderColor = ''; var f = e.dataTransfer.files && e.dataTransfer.files[0]; if(f) placeSignImage(f, id); });
+}
+function padData(id){ var c = document.getElementById(id); return c && c.dataset.empty === '0' ? c.toDataURL('image/png') : null; }
+
+/* ===== save / workflow ===== */
+function applyRow(row){
+  var keep = S.cur, stage = S.stage;
+  S.cur = row; S.isNew = false; S.dirty = false; S.listLoaded = false; S.stage = stage;
+  if(!S.cur.inspector1_name && keep.inspector1_name && S.cur.status === 's1_draft') S.cur.inspector1_name = keep.inspector1_name;
+  if(location.hash !== '#r/' + row.id) history.replaceState(null, '', '#r/' + row.id);
+}
+function supPatch(){
+  var r = S.cur;
+  return { inspect_type:r.inspect_type || 'new', po_no:r.po_no || '', qty:r.qty, inspect_date:r.inspect_date || today(), ship_date:r.ship_date || null,
+           remark1:r.remark1 || '', rev_ok1:!!r.rev_ok1, inspector1_name:r.inspector1_name || '',
+           items:r.items.map(function(it){ var s = stg(it, 1); return { no:it.no, v:s.v, note:s.note || '', qty:s.qty == null ? null : s.qty }; }),
+           pack:r.pack.map(function(p){ return { key:p.key, v:p.s1 || null }; }) };
+}
+function bctBody(){
+  var r = S.cur, b = {};
+  if(r.status === 's1_draft'){
+    b.inspect_type = r.inspect_type || 'new'; b.po_no = r.po_no || null; b.qty = r.qty; b.inspect_date = r.inspect_date || today(); b.ship_date = r.ship_date || null;
+    b.remark1 = r.remark1 || null; b.rev_ok1 = !!r.rev_ok1; b.inspector1_name = r.inspector1_name || null;
+  }else if(r.status === 's1_done'){
+    b.remark2 = r.remark2 || null; b.rev_ok2 = !!r.rev_ok2; b.inspector2_name = r.inspector2_name || null;
+  }
+  b.items = r.items; b.pack = r.pack;
+  return b;
+}
+async function saveDraft(silent){
+  var r = S.cur;
+  if(r.status !== 's1_draft' && !editable(2)) return true;
+  busy(true);
+  try{
+    var row;
+    if(S.mode === 'sup'){
+      if(S.isNew) row = (await edge('create', { spec_id:r.spec_id, patch:supPatch() })).report;
+      else row = (await edge('save', { id:r.id, patch:supPatch() })).report;
+    }else if(S.isNew){
+      var b = bctBody();
+      b.id = r.id; b.model = r.model; b.drawing_no = r.drawing_no; b.drawing_rev = r.drawing_rev; b.spec_rev = r.spec_rev; b.groups = r.groups; b.checks = r.checks; b.meta = r.meta || {}; b.status = 's1_draft';
+      row = (await rest(TB, { method:'POST', body:b, prefer:'return=representation' }))[0];
+    }else row = (await rest(TB + '?id=eq.' + r.id, { method:'PATCH', body:bctBody(), prefer:'return=representation' }))[0];
+    applyRow(row);
+    if(!silent) toast('저장했습니다');
+    renderEdit();
+    return true;
+  }catch(e){ toast(e.message, true); return false; }
+  finally{ busy(false); }
+}
+function checkStage(n){
+  var r = S.cur;
+  if(n === 1 && r.qty == null){ toast('수량(SET)을 입력하세요', true); return false; }
+  if(!r['rev_ok' + n]){ toast('도면 Rev 확인에 체크하세요', true); return false; }
+  if(stageResult(r, n) == null){ toast('판정하지 않은 케이블 또는 포장 항목이 있습니다', true); return false; }
+  return true;
+}
+async function submitStage(n){
+  var nm = ((document.getElementById('insName' + n) || {}).value || '').trim(), sg = padData('padI' + n);
+  if(!nm) return toast('이름을 입력하세요', true);
+  if(!sg) return toast('서명을 입력하세요', true);
+  if(!checkStage(n)) return;
+  var res = stageResult(S.cur, n);
+  if(!confirm((n === 1 ? '1차' : '2차') + ' 검사 결과는 ' + (res === 'PASS' ? '합격' : '불합격') + '입니다. 서명을 제출하면 이 단계는 수정할 수 없습니다. 제출할까요?')) return;
+  S.cur['inspector' + n + '_name'] = nm;
+  busy(true);
+  try{
+    var row;
+    if(n === 1){
+      if(S.mode === 'sup'){
+        if(S.isNew){ var c = (await edge('create', { spec_id:S.cur.spec_id, patch:supPatch() })).report; S.cur.id = c.id; S.isNew = false; }
+        row = (await edge('submit', { id:S.cur.id, patch:supPatch(), sign:sg })).report;
+      }else{
+        if(S.isNew){ busy(false); if(!(await saveDraft(true))) return; busy(true); }
+        var b = bctBody(); b.status = 's1_done'; b.inspector1_name = nm; b.inspector1_sign = sg;
+        row = (await rest(TB + '?id=eq.' + S.cur.id, { method:'PATCH', body:b, prefer:'return=representation' }))[0];
+      }
+    }else{
+      var b2 = bctBody(); b2.status = 's2_done'; b2.inspector2_name = nm; b2.inspector2_sign = sg;
+      row = (await rest(TB + '?id=eq.' + S.cur.id, { method:'PATCH', body:b2, prefer:'return=representation' }))[0];
+    }
+    applyRow(row); S.stage = defStage(); toast(n === 1 ? '1차 서명을 제출했습니다' : '2차 서명을 제출했습니다'); renderEdit();
+  }catch(e){ toast(e.message, true); }
+  finally{ busy(false); }
+}
+async function approveReport(){
+  var nm = ((document.getElementById('apName') || {}).value || '').trim(), sg = padData('padA');
+  if(!nm) return toast('이름을 입력하세요', true);
+  if(!sg) return toast('서명을 입력하세요', true);
+  if(S.cur.inspector2_id && S.session && S.cur.inspector2_id === S.session.user.id && !confirm('2차 검사자와 승인자가 같은 계정입니다. 그래도 승인할까요?')) return;
+  if(!confirm('승인하면 성적서가 잠깁니다. 승인할까요?')) return;
+  await patchStatus({ status:'approved', approver_name:nm, approver_sign:sg }, '승인했습니다');
+}
+async function moveTo(status, q, msg){ if(confirm(q)) await patchStatus({ status:status }, msg); }
+async function patchStatus(body, msg){
+  busy(true);
+  try{
+    var row = (await rest(TB + '?id=eq.' + S.cur.id, { method:'PATCH', body:body, prefer:'return=representation' }))[0];
+    applyRow(row); S.stage = defStage(); toast(msg); renderEdit();
+  }catch(e){ toast(e.message, true); }
+  finally{ busy(false); }
+}
+async function deleteReport(){
+  if(!confirm('이 성적서를 삭제합니다. 되돌릴 수 없습니다. 삭제할까요?')) return;
+  busy(true);
+  try{ await rest(TB + '?id=eq.' + S.cur.id, { method:'DELETE' }); S.dirty = false; S.listLoaded = false; toast('삭제했습니다'); go('#list'); }
+  catch(e){ toast(e.message, true); }
+  finally{ busy(false); }
+}
+async function printReport(){
+  var imgs = Array.prototype.slice.call(document.querySelectorAll('#sheets img'));
+  await Promise.all(imgs.map(function(im){ return im.complete ? 0 : new Promise(function(res){ im.onload = im.onerror = res; }); }));
+  var old = document.title;
+  document.title = (S.cur.report_no || 'HSC-new');
+  window.print();
+  setTimeout(function(){ document.title = old; }, 800);
+}
+
+/* =====================================================================
+   도면 뷰어 (PDF.js) — 케이블 카드에서 해당 도면 페이지를 열고 확대 · 축소 · 이동 · 영역 확대
+   도면 PDF는 비공개 저장소(hshitek-cable-drawings)에 있고, 내부는 로그인으로 · 협력사는 서명 URL(1시간)로 받는다.
+   ===================================================================== */
+var DW = null;
+function loadScript(src){
+  return new Promise(function(res, rej){
+    var s = document.createElement('script'); s.src = src; s.onload = res;
+    s.onerror = function(){ rej(new Error('도면 뷰어(PDF.js)를 불러오지 못했습니다. 인터넷 연결을 확인하세요.')); };
+    document.head.appendChild(s);
+  });
+}
+async function ensurePdfJs(){
+  if(window.pdfjsLib) return;
+  await loadScript(PDFJS + 'pdf.min.js');
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+}
+async function dwgSource(){
+  var key = S.cur.model + '|' + S.cur.spec_rev, c = S.dwgSrc && S.dwgSrc[key];
+  if(c && c.exp > Date.now()) return c;
+  var r;
+  if(S.mode === 'sup') r = await edge('drawing', { model:S.cur.model, spec_rev:S.cur.spec_rev });
+  else{
+    var rows = await rest('/hshitek_cable_spec?select=meta&model=eq.' + encodeURIComponent(S.cur.model) + '&spec_rev=eq.' + encodeURIComponent(S.cur.spec_rev));
+    var m = rows[0] && rows[0].meta;
+    if(!m || !m.dwg_path) throw new Error('no_drawing');
+    r = await signDrawing(m.dwg_path); r.pages = m.dwg_pages;
+  }
+  r.exp = Date.now() + 50 * 60e3; (S.dwgSrc = S.dwgSrc || {})[key] = r;
+  return r;
+}
+async function signDrawing(path){
+  await ensureFresh();
+  var x = await fetch(STORE + '/object/sign/' + BUCKET_D + '/' + path, { method:'POST', headers:hdr({ 'Content-Type':'application/json' }), body:JSON.stringify({ expiresIn:3600 }) });
+  var d = await x.json().catch(function(){ return {}; });
+  if(!x.ok || !d.signedURL) throw new Error(d.message || d.error || '도면 주소를 만들지 못했습니다');
+  return { url:STORE + d.signedURL, path:path };
+}
+function dwgDOM(){
+  var ov = document.getElementById('dwgOv'); if(ov) return ov;
+  ov = document.createElement('div'); ov.id = 'dwgOv'; ov.className = 'dwg-ov no-print'; ov.hidden = true;
+  ov.innerHTML = '<div class="dwg-bar"><div class="dwg-ttl"><b id="dwgT"></b><span id="dwgS"></span></div><div class="dwg-tools">' +
+    '<button type="button" onclick="dwgPage(-1)" title="이전 페이지">◀</button><span class="lbl" id="dwgPg"></span><button type="button" onclick="dwgPage(1)" title="다음 페이지">▶</button><span class="sep"></span>' +
+    '<button type="button" onclick="dwgBtnZoom(1/1.4)" title="축소 (−)">−</button><span class="lbl" id="dwgZ"></span><button type="button" onclick="dwgBtnZoom(1.4)" title="확대 (+)">+</button>' +
+    '<button type="button" onclick="dwgFit()" title="화면에 맞춤 (0)">맞춤</button><button type="button" id="dwgBoxB" onclick="dwgBox()" title="드래그한 사각형 부분을 확대 (Shift+드래그도 가능)">영역 확대</button><span class="sep"></span>' +
+    '<button type="button" onclick="dwgClose()">닫기 ✕</button></div></div>' +
+    '<div class="dwg-warn" id="dwgW"></div><div class="dwg-view" id="dwgV"><canvas id="dwgC"></canvas><div class="dwg-rect" id="dwgR" hidden></div><div class="dwg-msg" id="dwgM"></div></div>' +
+    '<div class="dwg-help">마우스 휠 : 확대 · 축소 &nbsp;·&nbsp; 드래그 : 이동 &nbsp;·&nbsp; Shift + 드래그 또는 "영역 확대" : 사각형 부분 확대 &nbsp;·&nbsp; 더블클릭 : 2배 &nbsp;·&nbsp; 터치 : 두 손가락 확대 · 이동 &nbsp;·&nbsp; Esc : 닫기</div>';
+  document.body.appendChild(ov);
+  var v = document.getElementById('dwgV'), cv = document.getElementById('dwgC');
+  var ptrs = {};
+  function rc(){ return v.getBoundingClientRect(); }
+  v.addEventListener('wheel', function(e){
+    if(!DW || !DW.page) return; e.preventDefault();
+    var r = rc(), f = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016));
+    dwgZoomAt(e.clientX - r.left, e.clientY - r.top, DW.z * f);
+  }, { passive:false });
+  cv.addEventListener('dblclick', function(e){ if(!DW || !DW.page) return; var r = rc(); dwgZoomAt(e.clientX - r.left, e.clientY - r.top, DW.z * 2); });
+  cv.addEventListener('pointerdown', function(e){
+    if(!DW || !DW.page) return;
+    cv.setPointerCapture(e.pointerId); var r = rc(); ptrs[e.pointerId] = { x:e.clientX - r.left, y:e.clientY - r.top };
+    var ids = Object.keys(ptrs);
+    if(ids.length === 1){
+      var p = ptrs[ids[0]]; DW.drag = { x:p.x, y:p.y, tx:DW.tx, ty:DW.ty, box:DW.boxMode || e.shiftKey }; DW.pin = null;
+      if(!DW.drag.box) v.classList.add('drag');
+    }else if(ids.length === 2){
+      var a = ptrs[ids[0]], b = ptrs[ids[1]];
+      DW.drag = null; v.classList.remove('drag'); dwgRectHide();
+      DW.pin = { d:Math.hypot(a.x - b.x, a.y - b.y) || 1, z:DW.z, tx:DW.tx, ty:DW.ty, cx:(a.x + b.x) / 2, cy:(a.y + b.y) / 2 };
+    }
+  });
+  cv.addEventListener('pointermove', function(e){
+    if(!DW || !ptrs[e.pointerId]) return;
+    var r = rc(); ptrs[e.pointerId] = { x:e.clientX - r.left, y:e.clientY - r.top };
+    var ids = Object.keys(ptrs);
+    if(DW.pin && ids.length >= 2){
+      var a = ptrs[ids[0]], b = ptrs[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      var nz = Math.max(0.3, Math.min(40, DW.pin.z * d / DW.pin.d)), k = nz / DW.pin.z;
+      DW.tx = cx - (DW.pin.cx - DW.pin.tx) * k; DW.ty = cy - (DW.pin.cy - DW.pin.ty) * k; DW.z = nz; dwgDraw();
+    }else if(DW.drag){
+      var p = ptrs[e.pointerId];
+      if(DW.drag.box) dwgRectShow(DW.drag.x, DW.drag.y, p.x, p.y);
+      else{ DW.tx = DW.drag.tx + p.x - DW.drag.x; DW.ty = DW.drag.ty + p.y - DW.drag.y; dwgDraw(); }
+    }
+  });
+  function up(e){
+    if(!DW) return;
+    var p = ptrs[e.pointerId]; delete ptrs[e.pointerId];
+    if(DW.drag && DW.drag.box && p){ dwgBoxZoom(DW.drag.x, DW.drag.y, p.x, p.y); DW.boxMode = false; dwgBoxBtn(); }
+    if(Object.keys(ptrs).length < 2) DW.pin = null;
+    if(!Object.keys(ptrs).length){ DW.drag = null; v.classList.remove('drag'); dwgRectHide(); }
+  }
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  window.addEventListener('resize', function(){ if(DW && DW.page && !ov.hidden) dwgFit(true); });
+  document.addEventListener('keydown', function(e){
+    if(ov.hidden || !DW) return;
+    if(e.key === '+' || e.key === '=') dwgBtnZoom(1.4);
+    else if(e.key === '-') dwgBtnZoom(1 / 1.4);
+    else if(e.key === '0') dwgFit();
+    else if(e.key === 'PageDown') dwgPage(1);
+    else if(e.key === 'PageUp') dwgPage(-1);
+  });
+  return ov;
+}
+function dwgRectShow(x0, y0, x1, y1){ var r = document.getElementById('dwgR'); r.hidden = false; r.style.left = Math.min(x0, x1) + 'px'; r.style.top = Math.min(y0, y1) + 'px'; r.style.width = Math.abs(x1 - x0) + 'px'; r.style.height = Math.abs(y1 - y0) + 'px'; }
+function dwgRectHide(){ var r = document.getElementById('dwgR'); if(r) r.hidden = true; }
+function dwgBoxBtn(){ var b = document.getElementById('dwgBoxB'), v = document.getElementById('dwgV'); if(b) b.classList.toggle('on', !!(DW && DW.boxMode)); if(v) v.classList.toggle('box', !!(DW && DW.boxMode)); }
+function dwgBox(){ if(!DW) return; DW.boxMode = !DW.boxMode; dwgBoxBtn(); }
+function dwgMsg(t){ var m = document.getElementById('dwgM'); if(m) m.textContent = t || ''; }
+function dwgClose(){ var ov = document.getElementById('dwgOv'); if(ov && !ov.hidden){ ov.hidden = true; if(DW){ DW.seq++; if(DW.task){ try{ DW.task.cancel(); }catch(e){} } } } }
+async function openDwg(i){
+  var it = S.cur.items[i], ov = dwgDOM();
+  ov.hidden = false;
+  document.getElementById('dwgT').textContent = pad2(it.no) + ' · ' + it.name;
+  document.getElementById('dwgS').textContent = it.pn + ' · 도면 p.' + (it.dwg_page || '?');
+  document.getElementById('dwgW').innerHTML = '기준 도면 <b>' + esc(S.cur.drawing_no) + ' ' + esc(S.cur.drawing_rev) + '</b> — 현장에 출력된 도면의 개정(Rev)이 이것과 다르면 그 출력본은 사용하지 마세요. (표제란 개정 이력의 날짜로 확인)';
+  dwgMsg('도면을 불러오는 중…');
+  DW = { page:null, seq:0, z:1, tx:0, ty:0, cv:document.getElementById('dwgC'), view:document.getElementById('dwgV'), boxMode:false };
+  dwgBoxBtn();
+  try{
+    await ensurePdfJs();
+    var src = await dwgSource();
+    S.dwgDocs = S.dwgDocs || {};
+    if(!S.dwgDocs[src.path]){
+      var resp = await fetch(src.url);
+      if(!resp.ok) throw new Error('도면 파일을 받지 못했습니다 (' + resp.status + ')');
+      S.dwgDocs[src.path] = await window.pdfjsLib.getDocument({ data:await resp.arrayBuffer() }).promise;
+    }
+    DW.doc = S.dwgDocs[src.path];
+    await dwgGo(it.dwg_page || 1);
+    dwgMsg('');
+  }catch(e){ dwgMsg(niceErr(e.message)); }
+}
+async function dwgGo(n){
+  n = Math.max(1, Math.min(DW.doc.numPages, n));
+  DW.n = n; DW.page = await DW.doc.getPage(n);
+  var vp = DW.page.getViewport({ scale:1 }); DW.pw = vp.width; DW.ph = vp.height;
+  document.getElementById('dwgPg').textContent = 'p.' + n + ' / ' + DW.doc.numPages;
+  dwgFit();
+}
+function dwgPage(d){ if(DW && DW.doc) dwgGo(DW.n + d); }
+function dwgFit(keepZoom){
+  if(!DW || !DW.page) return;
+  var r = DW.view.getBoundingClientRect(); DW.vw = r.width; DW.vh = r.height;
+  DW.base = Math.min(DW.vw / DW.pw, DW.vh / DW.ph) * 0.98;
+  if(!keepZoom){ DW.z = 1; DW.tx = (DW.vw - DW.pw * DW.base) / 2; DW.ty = (DW.vh - DW.ph * DW.base) / 2; }
+  dwgDraw();
+}
+function dwgZoomAt(x, y, nz){
+  nz = Math.max(0.3, Math.min(40, nz)); var k = nz / DW.z;
+  DW.tx = x - (x - DW.tx) * k; DW.ty = y - (y - DW.ty) * k; DW.z = nz; dwgDraw();
+}
+function dwgBtnZoom(f){ if(DW && DW.page) dwgZoomAt(DW.vw / 2, DW.vh / 2, DW.z * f); }
+function dwgBoxZoom(x0, y0, x1, y1){
+  var w = Math.abs(x1 - x0), h = Math.abs(y1 - y0);
+  if(w < 8 || h < 8) return;
+  var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  var nz = Math.max(0.3, Math.min(40, DW.z * Math.min(DW.vw / w, DW.vh / h) * 0.96)), k = nz / DW.z;
+  DW.tx = DW.vw / 2 - (cx - DW.tx) * k; DW.ty = DW.vh / 2 - (cy - DW.ty) * k; DW.z = nz; dwgDraw();
+}
+function dwgDraw(){ if(!DW || DW.raf) return; DW.raf = requestAnimationFrame(function(){ DW.raf = 0; dwgPaint(); }); }
+async function dwgPaint(){
+  if(!DW || !DW.page) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(1, Math.round(DW.vw * dpr)), H = Math.max(1, Math.round(DW.vh * dpr));
+  var cv = DW.cv; if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  if(DW.task){ try{ DW.task.cancel(); }catch(e){} }
+  var off = DW.off || (DW.off = document.createElement('canvas')); off.width = W; off.height = H;
+  var ctx = off.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  var my = ++DW.seq, vp = DW.page.getViewport({ scale:DW.base * DW.z * dpr });
+  var task = DW.page.render({ canvasContext:ctx, viewport:vp, transform:[1, 0, 0, 1, DW.tx * dpr, DW.ty * dpr] }); DW.task = task;
+  try{ await task.promise; }catch(e){ return; }
+  if(!DW || my !== DW.seq) return;
+  cv.getContext('2d').drawImage(off, 0, 0);
+  var z = document.getElementById('dwgZ'); if(z) z.textContent = Math.round(DW.z * 100) + '%';
+}
+
+/* =====================================================================
+   도면 관리 (BCT) — 모델별 기준 도면 PDF 등록 (admin만 올리기)
+   ===================================================================== */
+async function loadDwgSpecs(){
+  try{ S.dwgSpecs = await rest('/hshitek_cable_spec?select=id,model,spec_rev,drawing_no,drawing_rev,meta,active&order=model.asc,created_at.desc'); if(S.view === 'dwg') render(); }
+  catch(e){ toast(e.message, true); }
+}
+function dwgAdminHTML(){
+  var adm = isAdmin();
+  var h = '<div class="wrap"><div class="page-head"><div><div class="eyebrow">DRAWINGS</div><h1>도면 관리</h1><p>케이블 검사 화면의 "도면 보기"에 쓰는 기준 도면 PDF입니다. 도면이 개정되면 새 PDF를 올려 교체하세요. 올리면 이전 파일은 바로 쓰이지 않습니다.</p></div></div></div>';
+  h += '<section class="band"><div class="wrap"><div class="card"><div class="tbl-wrap">';
+  if(!S.dwgSpecs) h += '<div class="empty">불러오는 중…</div>';
+  else if(!S.dwgSpecs.length) h += '<div class="empty"><b>등록된 모델이 없습니다</b></div>';
+  else{
+    h += '<table class="list"><thead><tr><th>모델</th><th>SPEC</th><th>도면</th><th>PDF 파일</th><th>올린 시각</th><th></th></tr></thead><tbody>';
+    S.dwgSpecs.forEach(function(s){
+      var m = s.meta || {};
+      h += '<tr style="cursor:default"><td><b>' + esc(s.model) + '</b></td><td class="mono">' + esc(s.spec_rev) + (s.active ? '' : ' (비활성)') + '</td><td class="mono">' + esc(s.drawing_no) + '<br>' + esc(s.drawing_rev) + '</td>' +
+        '<td>' + (m.dwg_path ? esc(m.dwg_name || m.dwg_path) + ' <span class="chip">' + esc(m.dwg_pages || '?') + '쪽</span>' : '<span class="status j-fail">미등록</span>') + '</td>' +
+        '<td class="mono" style="font-size:13px;color:var(--graphite)">' + esc(fmtDT(m.dwg_uploaded_at)) + '</td><td>' +
+        (adm ? '<label class="btn btn-ghost btn-sm">' + (m.dwg_path ? '교체' : 'PDF 올리기') + '<input type="file" accept="application/pdf,.pdf" hidden onchange="uploadDwg(' + s.id + ',this)"></label>' : '<span style="font-size:13px;color:var(--graphite)">admin만 올릴 수 있습니다</span>') + '</td></tr>';
+    });
+    h += '</tbody></table>';
+  }
+  return h + '</div></div></div></section>';
+}
+async function uploadDwg(specId, input){
+  var f = input.files && input.files[0]; input.value = '';
+  if(!f) return;
+  if(!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') return toast('PDF 파일만 올릴 수 있습니다', true);
+  if(f.size > 30 * 1024 * 1024) return toast('30 MB 이하 PDF만 올릴 수 있습니다', true);
+  var s = (S.dwgSpecs || []).filter(function(x){ return x.id === specId; })[0]; if(!s) return;
+  if(!confirm('"' + f.name + '" 을(를) ' + s.model + ' ' + s.spec_rev + ' 의 기준 도면으로 등록합니다. 계속할까요?')) return;
+  busy(true);
+  try{
+    await ensurePdfJs();
+    var buf = await f.arrayBuffer();
+    var doc = await window.pdfjsLib.getDocument({ data:buf.slice(0) }).promise;
+    var path = 'spec-' + specId + '/' + Date.now() + '.pdf';
+    await ensureFresh();
+    var r = await fetch(STORE + '/object/' + BUCKET_D + '/' + path, { method:'POST', headers:hdr({ 'Content-Type':'application/pdf', 'x-upsert':'true' }), body:buf });
+    if(!r.ok){ var d = await r.json().catch(function(){ return {}; }); throw new Error(d.message || d.error || ('Upload failed ' + r.status)); }
+    var old = (s.meta || {}).dwg_path;
+    var meta = Object.assign({}, s.meta || {}, { dwg_path:path, dwg_name:f.name, dwg_pages:doc.numPages, dwg_uploaded_at:new Date().toISOString() });
+    await rest('/hshitek_cable_spec?id=eq.' + specId, { method:'PATCH', body:{ meta:meta }, prefer:'return=minimal' });
+    if(old){ try{ await fetch(STORE + '/object/' + BUCKET_D, { method:'DELETE', headers:hdr({ 'Content-Type':'application/json' }), body:JSON.stringify({ prefixes:[old] }) }); }catch(e){} }
+    S.dwgSrc = {}; S.dwgDocs = {};
+    toast('도면을 등록했습니다 (' + doc.numPages + '쪽)');
+    await loadDwgSpecs();
+  }catch(e){ toast(e.message, true); }
+  finally{ busy(false); }
+}
+
+init();
+</script>
+</body>
+</html>

@@ -390,6 +390,8 @@ function clayChart(k){
   .ob-arr{ color:var(--steel); }
   .ob-skip{ margin-top:14px; padding:12px 16px; border-radius:var(--r-lg); background:var(--surface-soft); font-size:12.5px; }
   .ob-skip ul{ margin:6px 0 0; padding-left:18px; }
+  .ob-pick{ width:34px; text-align:center !important; }
+  .ob-pick input{ width:16px; height:16px; accent-color:var(--clay-teal, #1A3A3A); cursor:pointer; }
   .ob-note{ padding:16px 18px; border-radius:var(--r-lg); background:var(--surface-card); font-size:14px; }
 
   /* 모델 일괄 등록 */
@@ -1706,7 +1708,9 @@ async function applyObImport(){
   const ui = state.obImport; if(!ui || !ui.plan || ui.applying) return;
   ui.applying = true; render();
   let ok = 0; const fails = [];
+  const picked = job => !!(ui.pick && ui.pick[job]);
   for(const u of ui.plan.updates){
+    if(!picked(u.job_no)) continue;
     try{
       const res = await fetch(TABLE_URL + '?id=eq.' + u.id, { method:'PATCH', headers: sbHeaders({ 'Prefer':'return=minimal' }), body: JSON.stringify(u.patch) });
       if(!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await res.text()).slice(0,120));
@@ -1714,6 +1718,7 @@ async function applyObImport(){
     } catch(e){ fails.push(u.job_no + ': ' + e.message); }
   }
   for(const n of ui.plan.inserts){
+    if(!picked(n.job_no)) continue;
     try{
       const res = await fetch(TABLE_URL, { method:'POST', headers: sbHeaders({ 'Prefer':'return=minimal' }), body: JSON.stringify(n.row) });
       if(!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await res.text()).slice(0,120));
@@ -1746,21 +1751,41 @@ function renderObImport(){
       '<span class="ob-chip">변경 <b>' + p.updates.length + '</b></span>' +
       '<span class="ob-chip">일치 <b>' + p.same.length + '</b></span>' +
       '<span class="ob-chip">제외 <b>' + p.skipped.length + '</b></span></div>';
-    const upd = p.updates.map(u=>'<tr><td class="num">' + u.job_no + '</td><td>' + escAttrText(u.po) + '</td><td>' + escAttrText(u.erp) + '</td><td class="ob-diff">' +
+    const pick = ui.pick || (ui.pick = {});
+    const cb = job => '<td class="ob-pick"><input type="checkbox" data-job="' + escAttrText(job) + '" ' + (pick[job] ? 'checked' : '') + ' onchange="obTogglePick(this)"></td>';
+    const upd = p.updates.map(u=>'<tr>' + cb(u.job_no) + '<td class="num">' + u.job_no + '</td><td>' + escAttrText(u.po) + '</td><td>' + escAttrText(u.erp) + '</td><td class="ob-diff">' +
       u.diffs.map(d=>'<div><span class="ob-k">' + d.label + '</span> ' + escAttrText(d.from) + ' <span class="ob-arr">→</span> <b>' + escAttrText(d.to) + '</b></div>').join('') + '</td></tr>').join('');
-    const ins = p.inserts.map(n=>'<tr><td class="num">' + n.job_no + '</td><td>' + escAttrText(n.row.po_number) + '</td><td>' + escAttrText(n.row.erp_code_asendia) + '</td><td class="ob-diff"><div><b>신규 행</b> · ' +
+    const ins = p.inserts.map(n=>'<tr>' + cb(n.job_no) + '<td class="num">' + n.job_no + '</td><td>' + escAttrText(n.row.po_number) + '</td><td>' + escAttrText(n.row.erp_code_asendia) + '</td><td class="ob-diff"><div><b>신규 행</b> · ' +
       escAttrText(n.row.ordered_item) + ' · ' + obShow('ordered_set', n.row.ordered_set) + ' × ' + won(n.row.unit_price) + '</div></td></tr>').join('');
     const skp = p.skipped.map(s=>'<li><span class="num">' + s.job_no + '</span> ' + escAttrText(s.item || '') + ' — ' + escAttrText(s.why) + '</li>').join('');
     body = chips +
-      ((ins || upd) ? '<div class="table-wrap ob-table"><div class="table-scroll" style="max-height:46vh"><table class="table" style="min-width:0"><thead><tr><th>Job No.</th><th>발주번호</th><th>ERP코드</th><th>반영 내용</th></tr></thead><tbody>' + ins + upd + '</tbody></table></div></div>'
+      ((ins || upd) ? '<div class="table-wrap ob-table"><div class="table-scroll" style="max-height:46vh"><table class="table" style="min-width:0"><thead><tr><th class="ob-pick"><input type="checkbox" id="ob_pick_all" title="전체 선택" ' + (obPickCount() && obPickCount() === p.inserts.length + p.updates.length ? 'checked' : '') + ' onchange="obPickAll(this.checked)"></th><th>Job No.</th><th>발주번호</th><th>ERP코드</th><th>반영 내용</th></tr></thead><tbody>' + ins + upd + '</tbody></table></div></div>'
                     : '<div class="empty-note">반영할 변경이 없습니다. PO 현황이 Order Book과 같습니다.</div>') +
       (skp ? '<div class="ob-skip"><div class="ob-k">제외된 Job</div><ul>' + skp + '</ul></div>' : '') +
-      '<p class="form-hint">완료수량·부품 진행률·부적합(NCM)은 바뀌지 않습니다. Order Book에 없는 지난 발주는 그대로 남습니다.</p>';
+      '<p class="form-hint">가져올 Job을 체크하세요. 완료수량·부품 진행률·부적합(NCM)은 바뀌지 않습니다. Order Book에 없는 지난 발주는 그대로 남습니다.</p>';
   }
-  const canApply = ui.plan && (ui.plan.inserts.length + ui.plan.updates.length) > 0 && !ui.applying;
+  const canApply = ui.plan && obPickCount() > 0 && !ui.applying;
   return obWrap(body +
     '<div class="modal-foot"><button class="btn btn-ghost" onclick="closeObImport()">' + (ui.plan ? '취소' : '닫기') + '</button>' +
-    (ui.plan ? '<button class="btn btn-primary" ' + (canApply ? '' : 'disabled') + ' onclick="applyObImport()">' + (ui.applying ? '반영하는 중…' : '반영하기') + '</button>' : '') + '</div>');
+    (ui.plan ? '<button class="btn btn-primary" id="ob_apply_btn" ' + (canApply ? '' : 'disabled') + ' onclick="applyObImport()">' + (ui.applying ? '반영하는 중…' : obApplyLabel()) + '</button>' : '') + '</div>');
+}
+/* 체크 상태만 바꾸고 화면 전체를 다시 그리지 않습니다 (표 스크롤 위치 유지) */
+function obPickCount(){ const ui = state.obImport; return ui && ui.pick ? Object.keys(ui.pick).filter(k => ui.pick[k]).length : 0; }
+function obApplyLabel(){ const n = obPickCount(); return n ? n + '건 반영하기' : 'Job을 선택하세요'; }
+function obSyncPickUi(){
+  const ui = state.obImport; if(!ui || !ui.plan) return;
+  const btn = document.getElementById('ob_apply_btn');
+  if(btn){ btn.disabled = obPickCount() === 0 || ui.applying; btn.textContent = obApplyLabel(); }
+  const all = document.getElementById('ob_pick_all');
+  const total = ui.plan.inserts.length + ui.plan.updates.length;
+  if(all){ const n = obPickCount(); all.checked = n > 0 && n === total; all.indeterminate = n > 0 && n < total; }
+}
+function obTogglePick(el){ const ui = state.obImport; if(!ui) return; ui.pick = ui.pick || {}; ui.pick[el.getAttribute('data-job')] = el.checked; obSyncPickUi(); }
+function obPickAll(on){
+  const ui = state.obImport; if(!ui || !ui.plan) return; ui.pick = {};
+  ui.plan.inserts.concat(ui.plan.updates).forEach(x => { ui.pick[x.job_no] = on; });
+  document.querySelectorAll('.ob-table input[data-job]').forEach(cb => { cb.checked = on; });
+  obSyncPickUi();
 }
 function obWrap(inner){
   return '<div class="modal-overlay" onclick="if(event.target===this) closeObImport()"><div class="modal-card" style="max-width:860px">' +
@@ -1782,6 +1807,7 @@ const MB_FIXED = [
   ['price', '단가'],
   ['ob',    'Order Book 등록(Y)']
 ];
+const MB_EXAMPLE_MARK = '(예시)';
 const MB_DEFAULT_COMPONENTS = ['Main_Amp','Pre_Amp','Driver','Exciter','Splitter','Combiner','Sensor','Saw_Filter','LPF','RDET'];
 const MB_CAT_LABEL = { machined:'가공', services:'외주용역', commercials:'상용/부자재' };
 
@@ -1826,6 +1852,7 @@ function buildModelPlan(aoa, ctx){
   for(let r = 1; r < aoa.length; r++){
     const line = aoa[r] || [];
     if(!line.some(v => mbText(v) !== '')) continue;
+    if(/^\(?예시\)?/.test(mbText(line[cols.findIndex(c => c && c.fixed === 'erp')]))) continue;  /* 템플릿의 작성 예시 줄 */
     const v = {}; const comps = {};
     cols.forEach((c, i) => {
       if(!c) return;
@@ -1947,7 +1974,14 @@ async function downloadModelTemplate(){
     const head = MB_FIXED.map(f => f[1]).concat(comps);
     const widths = [12, 40, 26, 14, 12, 18].concat(comps.map(() => 11)).map(w => ({ wch:w }));
 
-    const wsNew = XLSX.utils.aoa_to_sheet([head]);
+    /* 2행: 작성 예시 (ERP코드 앞의 "(예시)" 표시가 있는 줄은 올려도 저장되지 않습니다) */
+    const exCode = ctx.items.some(i => i.erp_code_asendia === 'OS00082') ? 'OS00082' : null;
+    const exItem = exCode ? ctx.items.find(i => i.erp_code_asendia === exCode) : null;
+    const exBom = {}; ctx.bom.forEach(b => { if(b.erp_code_asendia === exCode) exBom[b.component] = Number(b.unit_quantity); });
+    const example = exItem
+      ? [MB_EXAMPLE_MARK + exCode, exItem.ordered_item || '', exItem.oem_code || '', exItem.bct_code || '', exItem.unit_price == null ? '' : Number(exItem.unit_price), 'Y'].concat(comps.map(c => exBom[c] == null ? '' : exBom[c]))
+      : [MB_EXAMPLE_MARK + 'OS00082', '[외주인건비]COMPONENT_APG-1204HG /HG-D', 'APG-1204H_COMPONENT', '', 300000, 'Y'].concat(comps.map(c => ({ Main_Amp:2, Exciter:1, Splitter:1, Combiner:1, Sensor:1, RDET:1 })[c] || ''));
+    const wsNew = XLSX.utils.aoa_to_sheet([head, example]);
     wsNew['!cols'] = widths;
 
     const bomBy = {}; ctx.bom.forEach(b => { (bomBy[b.erp_code_asendia] = bomBy[b.erp_code_asendia] || {})[b.component] = Number(b.unit_quantity); });
@@ -1964,6 +1998,7 @@ async function downloadModelTemplate(){
       ['아센디아 모델 일괄 등록 — 작성 방법'],
       [''],
       ['1', '"' + MB_SHEET + '" 시트에 한 줄에 모델 하나씩 적습니다. 머리글(1행)은 바꾸지 마세요.'],
+      ['', '2행의 "(예시)" 줄은 작성 예시입니다. 그대로 두어도 저장되지 않으며, 지우거나 덮어써도 됩니다. 실제 모델은 3행부터 적으세요.'],
       ['2', 'ERP코드는 꼭 적습니다. 앞자리로 구분이 정해집니다: MC = 가공, OS·OL = 외주용역, LB = 상용/부자재.'],
       ['3', '새 모델은 품목명이 꼭 필요합니다. 단가는 숫자만 적습니다 (예: 520000).'],
       ['4', '이미 있는 모델을 적으면 수정입니다. 빈 칸은 기존 값을 그대로 둡니다.'],

@@ -178,7 +178,8 @@ function render(){
   const ok = live.filter(r => r.profit != null);
   document.getElementById('sumline').innerHTML = `<span>전체 <b>${live.length}</b>건 · <b>${won(sum(live))}</b>원</span>
     <span>이익이 확정된 <b>${ok.length}</b>건의 이익 <b>${won(sum(ok, 'profit'))}</b>원</span>
-    <span>매입 합계 <b>${won(sum(live, 'purchase_total'))}</b>원</span>`;
+    <span>매입 합계 <b>${won(sum(live, 'purchase_total'))}</b>원</span>${sum(live, 'internal_cost_est') > 0 ? `
+    <span>자사 원가 10% <b>${won(sum(live, 'internal_cost_est'))}</b>원</span>` : ''}`;
 
   const used = [...new Set(st.rows.map(r => r.customer_code))];
   document.getElementById('cust').innerHTML = `<option value="">모든 고객사</option>` + used.map(c => { const r = st.rows.find(x => x.customer_code === c);
@@ -193,7 +194,7 @@ function render(){
     const due = r.due_on ? (r.flag_overdue ? `${esc(r.due_on)}<div class="sub" style="color:var(--red-ink);font-weight:700">${daysPast(r.due_on)}일 경과</div>` : esc(r.due_on)) : '—';
     const amt = r.unit_price == null ? badge('amb', '단가 미정') : won(r.amount);
     const pf = r.profit == null ? badge(PROFIT_BADGE[r.profit_status] || 'gry', r.profit_status)
-      : `<span class="amt ${r.profit < 0 ? 'neg' : ''}">${won(r.profit)}</span>${r.flag_negative_margin ? '<div>' + badge('red', '역마진') + '</div>' : r.profit_status === '자사 작업' ? '<div class="sub">자사</div>' : ''}`;
+      : `<span class="amt ${r.profit < 0 ? 'neg' : ''}">${won(r.profit)}</span>${r.flag_negative_margin ? '<div>' + badge('red', '역마진') + '</div>' : r.profit_status === '자사 작업' ? `<div class="sub">${Number(r.internal_cost_est) > 0 ? '자사 · 원가 10%' : '자사'}</div>` : ''}`;
     const docs = r.po_no ? `PO ${esc(r.po_no)}` : badge('gry', 'PO 없음');
     const sub = [r.cust_item_code, r.serial_no && 'S/N ' + r.serial_no, r.lot_no && '묶음 ' + r.lot_no].filter(Boolean).map(esc).join(' · ');
     return `<tr data-id="${r.id}" class="${r.cancelled ? 'cx' : ''}"><td class="no">${esc(r.job_no)}</td>
@@ -254,6 +255,7 @@ function renderJob(r, docs, pur, dlv, invs, logs){
   ev.sort((a, b) => a.k.localeCompare(b.k));
 
   const flags = [badge(STAGE_BADGE[r.stage] || 'gry', r.stage), badge(PROFIT_BADGE[r.profit_status] || 'gry', '이익 ' + r.profit_status)];
+  const est = Number(r.internal_cost_est || 0);   // 자사 작업 원가 추정 (매출의 10%, 005)
   if(r.flag_no_po) flags.push(badge('amb', 'PO 대기'));
   if(r.flag_overdue) flags.push(badge('red', '납기 경과'));
   if(r.flag_negative_margin) flags.push(badge('red', '역마진 · 사유 필요'));
@@ -275,7 +277,8 @@ function renderJob(r, docs, pur, dlv, invs, logs){
     <div class="blist">${flags.join('')}</div>
     <div class="sec"><div class="money">
       <div><div class="k">금액</div><div class="v">${r.unit_price == null ? '단가 미정' : won(r.amount)}</div><div class="n">${qtyf(r.qty)} × ${r.unit_price == null ? '—' : won(r.unit_price)}</div></div>
-      <div><div class="k">매입</div><div class="v">${r.purchase_total == null ? '—' : won(r.purchase_total)}</div><div class="n">${esc(r.vendors || '연결된 매입 없음')}</div></div>
+      ${est > 0 ? `<div><div class="k">원가</div><div class="v">${won(Number(r.purchase_total || 0) + est)}</div><div class="n">자사 원가 10% ${won(est)}${r.purchase_total == null ? '' : ' + 매입 ' + won(r.purchase_total) + ' (' + esc(r.vendors) + ')'}</div></div>`
+        : `<div><div class="k">매입</div><div class="v">${r.purchase_total == null ? '—' : won(r.purchase_total)}</div><div class="n">${esc(r.vendors || '연결된 매입 없음')}</div></div>`}
       <div><div class="k">이익</div><div class="v ${r.profit < 0 ? 'neg' : ''}">${r.profit == null ? '미확정' : won(r.profit)}</div><div class="n">${esc(r.profit_status)}${r.profit != null && r.amount > 0 ? ' · ' + Math.round(r.profit / r.amount * 100) + '%' : ''}</div></div>
     </div></div>
     <div class="sec"><div class="sec-h"><h3>흐름</h3></div><ol class="tl">${ev.map(e => `<li class="${e.cls}"><div class="d">${esc(e.d || '날짜 미기록')}</div><div class="o"></div><div><b>${esc(e.t)}</b>${e.s ? `<span>${esc(e.s)}</span>` : ''}</div></li>`).join('')}</ol></div>
@@ -285,7 +288,8 @@ function renderJob(r, docs, pur, dlv, invs, logs){
     <div class="sec"><div class="sec-h"><h3>매입 (외주 · 내부 원가)</h3></div>
       ${pur.length ? pur.map(x => `<div class="lrow"><div class="t">${esc(x.vendor_name)}${x.vendor_code ? '' : ' ' + badge('gry', '거래처 미등록')}</div>
         <div class="m">${qtyf(x.qty)} × ${x.unit_cost == null ? '미정' : won(x.unit_cost)} = ${x.amount == null ? '—' : won(x.amount)}원${x.ordered_on ? ' · 발주 ' + esc(x.ordered_on) : ''}${x.received_on ? ' · 입고 ' + esc(x.received_on) : ''}${x.note && x.note !== '이관' ? ' · ' + esc(x.note) : ''}</div>
-        <div class="ops"><button class="btn sm ghost" type="button" data-pur="${x.id}">${icon.edit}</button></div></div>`).join('') : '<div class="nodata">매입이 없습니다. 외주를 보내면 매입처와 매입가를 적으세요 (자사 작업은 Job 수정에서 표시).</div>'}
+        <div class="ops"><button class="btn sm ghost" type="button" data-pur="${x.id}">${icon.edit}</button></div></div>`).join('') : (r.in_house ? '<div class="nodata">자사 작업은 매출의 10%를 자사 원가로 계산합니다. 실제 내부 원가를 알면 매입처를 "자사(내부 원가)"로 적으세요. 그 금액이 10% 대신 쓰입니다.</div>'
+        : '<div class="nodata">매입이 없습니다. 외주를 보내면 매입처와 매입가를 적으세요 (자사 작업은 Job 수정에서 표시).</div>')}
     </div>
     <div class="sec"><div class="sec-h"><h3>납품 ${dlv.length ? `<span style="font-weight:500;color:var(--ink3)">· ${qtyf(delivered)} / ${qtyf(r.qty)} 완료</span>` : ''}</h3></div>
       ${dlv.length ? dlv.map(x => `<div class="lrow"><div class="t">${qtyf(x.qty)}개 · ${x.delivered_on ? '납품 ' + esc(x.delivered_on) : '예정 ' + esc(x.planned_on || '날짜 없음')}</div>
@@ -379,7 +383,7 @@ function jobForm(r, copy){
       ${fld('qty', '수량', r.qty, { type:'number', req:true, attr:'min="0.001" step="any"' })}${fld('unit_price', '단가 (원, 비우면 미정)', r.unit_price, { type:'number', attr:'min="0" step="1"' })}
       <div class="f full"><div class="calc" id="calc"></div></div>
       ${fld('lot_no', '납품 묶음 순번', r.lot_no, { type:'number', attr:'min="1" max="999" step="1"', hint:'같은 PO를 납품 묶음별로 나눠 등록할 때 1, 2, 3…' })}
-      ${fld('in_house', '작업', String(!!r.in_house), { options: [['false', '외주 / 구매'], ['true', '자사 작업']] })}
+      ${fld('in_house', '작업', String(!!r.in_house), { options: [['false', '외주 / 구매'], ['true', '자사 작업']], hint:'자사 작업은 매출의 10%를 자사 원가로 계산' })}
       ${fld('price_reason', '확인 사유', r.price_reason, { full:true, hint:'단가가 직전보다 ±50% 넘게 다르거나 역마진일 때' })}
     </div></fieldset>
     <div class="grid2">
@@ -635,9 +639,9 @@ function openFromUrl(){
 
 /* ---------- CSV ---------- */
 function exportCsv(){
-  const head = ['Job No.','단계','고객사','사이트','발행일','요청납기','품목코드','품명','S/N','구분','수량','단가','금액','매입처','매입 합계','이익','이익 상태','PO','PR','반출번호','고객 담당자','현재 위치','고객요청사항','영업메모','취소 사유'];
+  const head = ['Job No.','단계','고객사','사이트','발행일','요청납기','품목코드','품명','S/N','구분','수량','단가','금액','매입처','매입 합계','자사 원가(10%)','이익','이익 상태','PO','PR','반출번호','고객 담당자','현재 위치','고객요청사항','영업메모','취소 사유'];
   const rows = filtered().map(r => [r.job_no, r.stage, r.customer_name, r.site, r.issued_on, r.due_on, r.cust_item_code, r.description, r.serial_no, r.kind, r.qty, r.unit_price, r.amount,
-    r.vendors, r.purchase_total, r.profit, r.profit_status, r.po_no, r.pr_no, r.out_no, r.requester, r.location, r.customer_request, r.sales_note, r.cancel_reason]);
+    r.vendors, r.purchase_total, r.internal_cost_est || '', r.profit, r.profit_status, r.po_no, r.pr_no, r.out_no, r.requester, r.location, r.customer_request, r.sales_note, r.cancel_reason]);
   QC.csv([head, ...rows], `OrderBook_${today()}.csv`);
 }
 

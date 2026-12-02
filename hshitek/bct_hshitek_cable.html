@@ -606,13 +606,18 @@ function cJudge(it, n){
   }
   return fail ? 'FAIL' : open ? null : 'PASS';
 }
+/* 부적합품(NC) 검사 : 판정을 하나도 넣지 않은 케이블 · 포장 항목은 '검사 제외'로 보고 결과에서 뺀다 (DB hshitek_cable_judge 와 같은 규칙) */
+function isNC(r){ return (r && r.inspect_type) === 'nc'; }
+function cTouched(it, n){ var s = it['s' + n]; return !!(s && (s.v || []).some(function(x){ return x != null && x !== ''; })); }
+function cJudgeR(r, it, n){ return isNC(r) && !cTouched(it, n) ? 'SKIP' : cJudge(it, n); }
+function pJudgeR(r, p, n){ var j = pJudge(p, n); return isNC(r) && j == null ? 'SKIP' : j; }
 function pJudge(p, n){ var x = String(p['s' + n] || '').toUpperCase(); return x === 'OK' ? 'PASS' : x === 'NA' ? 'NA' : x === 'NG' ? 'FAIL' : null; }
 function stageResult(r, n){
-  var fail = false, open = false;
-  (r.items || []).forEach(function(it){ var j = cJudge(it, n); if(j === 'FAIL') fail = true; if(j == null) open = true; });
-  (r.pack || []).forEach(function(p){ var j = pJudge(p, n); if(j === 'FAIL') fail = true; if(j == null) open = true; });
+  var fail = false, open = false, done = 0;
+  (r.items || []).forEach(function(it){ var j = cJudgeR(r, it, n); if(j === 'FAIL') fail = true; if(j == null) open = true; if(j && j !== 'SKIP') done++; });
+  (r.pack || []).forEach(function(p){ var j = pJudgeR(r, p, n); if(j === 'FAIL') fail = true; if(j == null) open = true; });
   if(fail) return 'FAIL';
-  if(open || !(r.items || []).length) return null;
+  if(open || !done) return null;
   return 'PASS';
 }
 function overallOf(r){
@@ -621,11 +626,11 @@ function overallOf(r){
   if(a === 'PASS' && b === 'PASS') return 'PASS';
   return null;
 }
-function judgeClass(j){ return j === 'PASS' ? 'pass' : j === 'FAIL' ? 'fail' : j === 'NA' ? 'na' : 'open'; }
-function judgeText(j){ return j === 'PASS' ? 'PASS' : j === 'FAIL' ? 'FAIL' : j === 'NA' ? 'N/A' : '—'; }
+function judgeClass(j){ return j === 'PASS' ? 'pass' : j === 'FAIL' ? 'fail' : (j === 'NA' || j === 'SKIP') ? 'na' : 'open'; }
+function judgeText(j){ return j === 'PASS' ? 'PASS' : j === 'FAIL' ? 'FAIL' : j === 'NA' ? 'N/A' : j === 'SKIP' ? '제외' : '—'; }
 function judgePill(j){
-  var cls = j === 'PASS' ? 'j-pass' : j === 'FAIL' ? 'j-fail' : j === 'NA' ? 'j-na' : 'j-open';
-  return '<span class="status ' + cls + '">' + (j === 'PASS' ? '합격' : j === 'FAIL' ? '불합격' : j === 'NA' ? '해당 없음' : '미판정') + '</span>';
+  var cls = j === 'PASS' ? 'j-pass' : j === 'FAIL' ? 'j-fail' : (j === 'NA' || j === 'SKIP') ? 'j-na' : 'j-open';
+  return '<span class="status ' + cls + '">' + (j === 'PASS' ? '합격' : j === 'FAIL' ? '불합격' : j === 'NA' ? '해당 없음' : j === 'SKIP' ? '검사 제외' : '미판정') + '</span>';
 }
 function typePill(t){ return t === 'nc' ? '<span class="status j-fail">부적합품</span>' : '<span class="status st-s1_draft">신품</span>'; }
 function statusPill(s){ return '<span class="status st-' + s + '">' + esc(ST[s] || s) + '</span>'; }
@@ -645,7 +650,7 @@ function signBox(ko, en, name, sign, at){
     '<div class="ft"><span>' + esc(name || '') + '</span><span class="mono">' + esc(at ? fmtDT(at) : '') + '</span></div></div>';
 }
 function effQty(r, it, n){ var s = it['s' + n], q = s && s.qty != null && s.qty !== '' ? s.qty : (n === 2 ? effQty(r, it, 1) : r.qty); return q == null ? null : q; }
-function qtyCell(r, it){ var a = effQty(r, it, 1), b = effQty(r, it, 2); if(a == null) return '—'; return a === b ? String(a) : a + '/' + b; }
+function qtyCell(r, it){ if(isNC(r) && !cTouched(it, 1) && !cTouched(it, 2)) return '—'; var a = effQty(r, it, 1), b = effQty(r, it, 2); if(a == null) return '—'; return a === b ? String(a) : a + '/' + b; }
 function ckCell(it, n, k){
   var s = it['s' + n], x = s && s.v ? String(s.v[k] || '').toUpperCase() : '';
   return '<td class="ck ' + (x === 'NG' ? 'ng' : x === 'OK' ? 'ok' : '') + '">' + (x === 'OK' ? 'OK' : x === 'NG' ? 'NG' : x === 'NA' ? '–' : '') + '</td>';
@@ -683,13 +688,13 @@ function sheetsHTML(r){
     h += '<tr><td class="c mono">' + it.no + '</td><td class="nm"><span class="pn">' + esc(it.pn) + '</span>' + esc(it.name) + '</td><td class="c mono">' + qtyCell(r, it) + '</td>';
     [1, 2].forEach(function(n){
       for(var k = 0; k < 5; k++) h += ckCell(it, n, k);
-      var j = cJudge(it, n);
-      h += '<td class="c"><span class="jd ' + judgeClass(j) + '">' + (j === 'PASS' ? 'PASS' : j === 'FAIL' ? 'FAIL' : '—') + '</span></td>';
+      var j = cJudgeR(r, it, n);
+      h += '<td class="c"><span class="jd ' + judgeClass(j) + '">' + (j === 'PASS' ? 'PASS' : j === 'FAIL' ? 'FAIL' : j === 'SKIP' ? '제외' : '—') + '</span></td>';
     });
     h += '</tr>';
   });
   h += '</tbody></table>';
-  h += '<div class="sh-legend">' + checks.map(function(c, i){ return '<b>' + NUMS[i] + '</b> ' + esc(c.ko); }).join(' &nbsp;·&nbsp; ') + ' &nbsp;|&nbsp; OK 합격 · NG 불합격 · – 해당 없음</div>';
+  h += '<div class="sh-legend">' + checks.map(function(c, i){ return '<b>' + NUMS[i] + '</b> ' + esc(c.ko); }).join(' &nbsp;·&nbsp; ') + ' &nbsp;|&nbsp; OK 합격 · NG 불합격 · – 해당 없음' + (isNC(r) ? ' · 제외 = 부적합품 검사 대상 아님' : '') + '</div>';
 
   h += '<div class="sh-trio">';
   h += '<div class="box"><div class="lbl">1차 판정<span>STAGE 1 · 씨엘테크</span></div>' + big(res1) + '</div>';
@@ -728,7 +733,7 @@ function sheetsHTML(r){
   h += '<div class="sh-h">포장 확인 <span>PACKING' + (mt.pack_scope ? ' · ' + esc(mt.pack_scope).toUpperCase() : '') + '</span></div>';
   h += '<table class="sh-res sh-pack"><colgroup><col style="width:5%"><col style="width:17%"><col style="width:48%"><col style="width:15%"><col style="width:15%"></colgroup><thead><tr><th>No</th><th>확인 항목</th><th>기준' + (mt.pack_doc ? ' (' + esc(mt.pack_doc) + ')' : '') + '</th><th class="c">1차 씨엘테크</th><th class="c">2차 BCT</th></tr></thead><tbody>';
   pack.forEach(function(p, i){
-    var j1 = pJudge(p, 1), j2 = pJudge(p, 2);
+    var j1 = pJudgeR(r, p, 1), j2 = pJudgeR(r, p, 2);
     h += '<tr><td class="c mono">' + (i + 1) + '</td><td>' + esc(p.ko) + '</td><td>' + esc(p.hint_ko) + '</td><td class="c"><span class="jd ' + judgeClass(j1) + '">' + judgeText(j1) + '</span></td><td class="c"><span class="jd ' + judgeClass(j2) + '">' + judgeText(j2) + '</span></td></tr>';
   });
   h += '</tbody></table>';
@@ -1096,32 +1101,38 @@ function typeField(r, head){
   [['new', '신품', 'on-ok'], ['nc', '부적합품', 'on-ng']].forEach(function(b){
     s += '<button type="button" class="' + (t === b[0] ? b[2] : '') + '"' + (head ? ' onclick="setType(\'' + b[0] + '\')"' : ' disabled') + '>' + b[1] + '</button>';
   });
-  return s + '</div></div>';
+  s += '</div>';
+  if(t === 'nc') s += '<div style="font-size:12.5px;color:var(--graphite);margin-top:6px;line-height:1.45">부적합품 검사는 해당 케이블만 판정합니다. 항목을 하나도 누르지 않은 케이블 · 포장 항목은 <b>검사 제외</b>로 처리됩니다.</div>';
+  return s + '</div>';
 }
 function setType(t){ S.cur.inspect_type = t; markDirty(); renderEdit(); }
 function setF(k, v){ S.cur[k] = v; markDirty(); renderPreview(); }
 function renderPreview(){
   var el = document.getElementById('sheets'); if(!el || !S.cur) return;
   el.innerHTML = sheetsHTML(S.cur);
-  fitSheets();
+  el.style.zoom = '1';          // 쪽 나눔은 실제 A4 크기(확대율 1)에서 잰다 — 축소된 상태로 재면 블록이 잘못 다음 장으로 밀림
   paginateSheets(el);
+  fitSheets();
 }
 function progress(){
   var n = S.stage, r = S.cur;
-  var j = r.items.filter(function(it){ return cJudge(it, n) != null; }).length;
+  var nc = isNC(r);
+  var tj = nc ? r.items.filter(function(it){ return cTouched(it, n); }).length : r.items.length;
+  var j = r.items.filter(function(it){ var x = cJudgeR(r, it, n); return x != null && x !== 'SKIP'; }).length;
+  var tp = nc ? r.pack.filter(function(x){ return pJudge(x, n) != null; }).length : r.pack.length;
   var p = r.pack.filter(function(x){ return pJudge(x, n) != null; }).length;
-  return { j:j, tj:r.items.length, p:p, tp:r.pack.length };
+  return { j:j, tj:tj, p:p, tp:tp, nc:nc };
 }
 
 function cardHTML(i){
   var it = S.cur.items[i], n = S.stage, ed = editable(n), checks = S.cur.checks || [];
-  var s = stg(it, n), j = cJudge(it, n);
+  var s = stg(it, n), j = cJudgeR(S.cur, it, n);
   var h = '<div class="cb' + (j === 'FAIL' ? ' fail' : '') + '" id="cb' + i + '"><div class="cb-head"><span class="cb-no">' + pad2(it.no) + '</span><div><div class="cb-name" style="cursor:pointer" title="클릭하면 이 케이블의 도면을 엽니다" onclick="openDwg(' + i + ')">' + esc(it.name) + '</div><div class="cb-pn">' + esc(it.pn) + '</div></div>' + judgePill(j) + '</div>';
   h += '<div class="cb-spec"><div><b>A단</b>' + esc(it.connA) + '</div><div><b>B단</b>' + esc(it.connB) + '</div><div><b>전선</b>' + esc(it.wire) + ' · <span class="pm">' + esc(it.length) + ' ± ' + esc(it.tol) + ' mm</span></div>' +
     '<div><b>핀맵</b><span class="pm">' + (it.pinout || []).map(function(x, k){ return '#' + (k + 1) + ' ' + esc(x); }).join(' · ') + '</span></div>' +
     '<div><b>커넥터 핀</b><span class="pm">' + (it.cav || []).map(esc).join(' · ') + '</span></div></div>';
   if(it.note) h += '<div class="cb-note">※ ' + esc(it.note) + '</div>';
-  if(n === 2){ var j1 = cJudge(it, 1); h += '<div class="cb-note">1차 결과 <span class="chip ' + judgeClass(j1) + '">' + judgeText(j1) + '</span></div>'; }
+  if(n === 2){ var j1 = cJudgeR(S.cur, it, 1); h += '<div class="cb-note">1차 결과 <span class="chip ' + judgeClass(j1) + '">' + judgeText(j1) + '</span></div>'; }
   h += '<div class="ck-row"><div class="lb2">수량<small>이번 검사 수량 · 비우면 ' + (n === 2 ? '1차 수량' : '전체 수량') + '(' + (effQty(S.cur, it, n === 2 ? 1 : 0) != null ? esc(effQty(S.cur, it, n === 2 ? 1 : 0)) : '미입력') + ')</small></div>' +
     '<input class="mono" style="width:90px;height:34px;border:1px solid var(--hairline-strong);border-radius:var(--r-md);padding:0 10px;background:var(--paper)" type="number" min="1" max="9999" step="1" value="' + (s.qty != null ? esc(s.qty) : '') + '" placeholder="' + (effQty(S.cur, it, n === 2 ? 1 : 0) != null ? esc(effQty(S.cur, it, n === 2 ? 1 : 0)) : '') + '" oninput="setQty(' + i + ',this.value)"' + (ed ? '' : ' readonly') + '> <span style="font-size:13px;color:var(--graphite)">개</span></div>';
   checks.forEach(function(c, k){
@@ -1146,7 +1157,7 @@ function refreshCard(i){
 }
 function refreshProgress(){
   var p = progress(), el = document.getElementById('prog2');
-  if(el) el.textContent = '판정 ' + p.j + '/' + p.tj + ' · 포장 ' + p.p + '/' + p.tp;
+  if(el) el.textContent = p.nc ? '검사 대상 ' + p.tj + '건 중 판정 완료 ' + p.j + '건 · 나머지는 검사 제외' : '판정 ' + p.j + '/' + p.tj + ' · 포장 ' + p.p + '/' + p.tp;
 }
 function setCk(i, k, v){
   var s = stg(S.cur.items[i], S.stage), cur = String(s.v[k] || '').toUpperCase();
@@ -1156,8 +1167,9 @@ function setCk(i, k, v){
 function setQty(i, v){ var s = stg(S.cur.items[i], S.stage); v = String(v).trim(); s.qty = v === '' ? null : parseInt(v, 10); if(s.qty !== null && !(s.qty >= 1)) s.qty = null; markDirty(); renderPreview(); }
 function cardAll(i, v){ var s = stg(S.cur.items[i], S.stage); for(var k = 0; k < 5; k++) s.v[k] = v; markDirty(); refreshCard(i); }
 function bulkAll(v){
-  if(!confirm(v ? '현재 단계의 모든 케이블 항목을 "합격"으로 처리합니다. 기존 입력은 덮어씁니다. 계속할까요?' : '현재 단계의 모든 케이블 입력을 지웁니다. 계속할까요?')) return;
-  S.cur.items.forEach(function(it){ var s = stg(it, S.stage); for(var k = 0; k < 5; k++) s.v[k] = v; });
+  var nc2 = isNC(S.cur) && S.stage === 2 && v;
+  if(!confirm(v ? (nc2 ? '1차에서 검사한 케이블만 "합격"으로 처리합니다. 기존 입력은 덮어씁니다. 계속할까요?' : '현재 단계의 모든 케이블 항목을 "합격"으로 처리합니다. 기존 입력은 덮어씁니다. 계속할까요?') : '현재 단계의 모든 케이블 입력을 지웁니다. 계속할까요?')) return;
+  S.cur.items.forEach(function(it){ if(nc2 && !cTouched(it, 1)) return; var s = stg(it, S.stage); for(var k = 0; k < 5; k++) s.v[k] = v; });
   markDirty(); renderEdit();
 }
 function setPack(i, v){
@@ -1387,7 +1399,11 @@ function checkStage(n){
   var r = S.cur;
   if(n === 1 && r.qty == null){ toast('수량(SET)을 입력하세요', true); return false; }
   if(!r['rev_ok' + n]){ toast('도면 Rev 확인에 체크하세요', true); return false; }
-  if(stageResult(r, n) == null){ toast('판정하지 않은 케이블 또는 포장 항목이 있습니다', true); return false; }
+  if(stageResult(r, n) == null){
+    if(isNC(r) && !r.items.some(function(it){ return cTouched(it, n); })) toast('검사한 케이블이 없습니다. 부적합품 케이블의 항목을 판정하세요', true);
+    else toast(isNC(r) ? '판정을 시작한 케이블에 빈 항목이 있습니다 (검사하지 않는 케이블은 모두 비워 두세요)' : '판정하지 않은 케이블 또는 포장 항목이 있습니다', true);
+    return false;
+  }
   return true;
 }
 async function submitStage(n){

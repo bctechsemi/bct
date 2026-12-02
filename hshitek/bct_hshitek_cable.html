@@ -769,10 +769,11 @@ window.addEventListener('resize', fitSheets);
    글꼴 대체 · 긴 비고 · 많은 불합격 메모에도 잘리지 않게 하기 위함. 인쇄도 같은 DOM을 쓴다. */
 function shFlow(sh){ return Array.prototype.filter.call(sh.children, function(k){ return !k.classList.contains('sh-foot') && !k.classList.contains('wm') && !k.classList.contains('sh-cont-head'); }); }
 function shOverflow(sh){
-  var sb = sh.getBoundingClientRect(), z = sb.height / (sh.offsetHeight || 1);
+  // 화면 좌표(getBoundingClientRect)가 아니라 시트 안의 배치값(offset)으로 잰다 — 확대 · 스크롤 · 변형 상태와 무관
+  if(!sh.offsetHeight) return false;
   var foot = sh.querySelector(':scope > .sh-foot'), padB = parseFloat(getComputedStyle(sh).paddingBottom) || 0;
-  var limit = sb.bottom - (padB + (foot ? foot.offsetHeight : 0) + 6) * z, mx = 0;
-  shFlow(sh).forEach(function(k){ mx = Math.max(mx, k.getBoundingClientRect().bottom); });
+  var limit = sh.clientHeight - padB - (foot ? foot.offsetHeight : 0) - 6, mx = 0;
+  shFlow(sh).forEach(function(k){ if(k.offsetParent === sh) mx = Math.max(mx, k.offsetTop + k.offsetHeight); });
   return mx > limit + 0.5;
 }
 function shRows(t){ var b = t.tBodies[0]; return b ? Array.prototype.slice.call(b.rows) : []; }
@@ -1112,6 +1113,9 @@ function renderPreview(){
   el.innerHTML = sheetsHTML(S.cur);
   el.style.zoom = '1';          // 쪽 나눔은 실제 A4 크기(확대율 1)에서 잰다 — 축소된 상태로 재면 블록이 잘못 다음 장으로 밀림
   paginateSheets(el);
+  // 안전장치 : 측정이 어긋나 첫 장에 머리글만 남으면 쪽 나눔 결과를 버리고 원래 3쪽 그대로 쓴다
+  var first = el.querySelector('.sheet');
+  if(first && shFlow(first).length < 4){ el.innerHTML = sheetsHTML(S.cur); }
   fitSheets();
 }
 function progress(){
@@ -1459,6 +1463,7 @@ async function deleteReport(){
   finally{ busy(false); }
 }
 async function printReport(){
+  renderPreview();
   var imgs = Array.prototype.slice.call(document.querySelectorAll('#sheets img'));
   await Promise.all(imgs.map(function(im){ return im.complete ? 0 : new Promise(function(res){ im.onload = im.onerror = res; }); }));
   var old = document.title;

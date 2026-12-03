@@ -57,6 +57,20 @@ h1 .bct{display:block;color:#fff}
 .stats b em{font-style:normal;color:var(--amber);font-size:.55em;margin-left:2px}
 .stats span{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mist2);margin-top:6px;display:block}
 .frames{position:absolute;right:4%;top:-4%;width:96px;height:96px;pointer-events:none}
+/* 안전 최우선: 화재 비상대피 안내 바로가기 */
+.ehs{display:flex;align-items:center;gap:14px;max-width:460px;margin-top:clamp(14px,2.4vh,24px);padding:12px 16px 12px 12px;border-radius:16px;
+  background:rgba(193,68,60,.16);border:1px solid rgba(242,164,157,.42);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:background .3s,border-color .3s,transform .3s cubic-bezier(.2,.8,.2,1)}
+.ehs:hover{background:#fff;border-color:#fff;color:var(--deep);transform:translateX(5px)}
+.ehs-ico{width:42px;height:42px;flex:none;border-radius:12px;background:#C1443C;display:flex;align-items:center;justify-content:center;color:#fff;position:relative}
+.ehs-ico:after{content:"";position:absolute;inset:-4px;border-radius:15px;border:1px solid rgba(242,164,157,.6);animation:ehsPulse 2.4s ease-out infinite}
+@keyframes ehsPulse{0%{opacity:.9;transform:scale(.92)}100%{opacity:0;transform:scale(1.18)}}
+.ehs-ico svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ehs-t{flex:1;min-width:0}
+.ehs-t b{display:block;font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.ehs-t small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:#F2C4BF;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ehs:hover .ehs-t small{color:var(--primary)}
+.ehs .langs{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;color:#F2C4BF;white-space:nowrap}
+.ehs:hover .langs{color:var(--primary)}
 .frames div{position:absolute;border:1px solid rgba(255,255,255,.26)}
 .frames div:first-child{inset:0;animation:spin 30s linear infinite}
 .frames div:last-child{inset:24px;border-color:rgba(255,255,255,.5);animation:spin 20s linear infinite reverse}
@@ -268,6 +282,12 @@ body:not(.locked) .gate-card{transform:translateY(-16px) scale(.97);transition:t
         <span class="rot"><span class="lead">One window for</span><span class="wbox"><span class="word" id="word">Sales</span></span></span>
       </h1>
       <p class="lede in" style="animation-delay:.6s" data-i18n="lede">견적·거래명세, 위탁생산, 수리, 개발, 품질관리까지 — BCT의 모든 업무 시스템을 하나의 창에서 연결합니다.</p>
+      <a class="ehs in" style="animation-delay:.68s" href="./환경안전/evacuation_3d.html" target="_blank" rel="noopener">
+        <span class="ehs-ico"><svg viewBox="0 0 24 24"><path d="M12 3c1.5 3 5 5 5 9.5A5 5 0 0 1 7 12.5C7 10 8.5 8.6 9.5 7.5c.3 1.8 1.2 2.7 2 3C11.3 8 11 5.5 12 3z"/></svg></span>
+        <span class="ehs-t"><b data-i18n="ehs_t">화재 시 비상대피 안내</b><small data-i18n="ehs_d">SAFETY FIRST · 3D 대피 경로</small></span>
+        <span class="langs">KO · EN · VI</span>
+        <svg class="arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
       <div class="stats in" style="animation-delay:.75s">
         <div><b data-count="5">0</b><span>Business Areas</span></div>
         <div><b data-count="5" id="liveStat">0</b><span>Live Systems</span></div>
@@ -432,7 +452,8 @@ const I18N={
     sub_cm:'고객사별 OPS Hub', sub_repair:'SOP · 수리성적서 작성', sub_dev:'신제품 개발', sub_qc:'품질관리 시스템',
     qc_ins:'계측기', qc_env:'온습도', qc_5s:'3정5S', qc_wk:'작업자 인증',
     gate_p:'BCT 계정으로 로그인하세요', ph_id:'아이디', aria_id:'아이디 (@bct1.co.kr 생략 가능)', ph_pw:'비밀번호', show_pw:'비밀번호 보기',
-    err_invalid:'아이디 또는 비밀번호가 올바르지 않습니다', err_network:'서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요', logout:'로그아웃'
+    err_invalid:'아이디 또는 비밀번호가 올바르지 않습니다', err_network:'서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요', logout:'로그아웃',
+    ehs_t:'화재 시 비상대피 안내', ehs_d:'SAFETY FIRST · 3D 대피 경로'
   },
   en:{
     lede:'Quotes and statements, contract manufacturing, repair, development and quality control — every BCT system, connected in one window.',
@@ -440,7 +461,8 @@ const I18N={
     sub_cm:'OPS Hub for each customer', sub_repair:'SOPs · Repair certificates', sub_dev:'New product development', sub_qc:'Quality management',
     qc_ins:'Instruments', qc_env:'Temp · RH', qc_5s:'5S', qc_wk:'Skills',
     gate_p:'Sign in with your BCT account', ph_id:'User ID', aria_id:'User ID (@bct1.co.kr optional)', ph_pw:'Password', show_pw:'Show password',
-    err_invalid:'Incorrect ID or password', err_network:'Cannot reach the server. Check your internet connection.', logout:'Log out'
+    err_invalid:'Incorrect ID or password', err_network:'Cannot reach the server. Check your internet connection.', logout:'Log out',
+    ehs_t:'Fire Evacuation Guide', ehs_d:'SAFETY FIRST · 3D evacuation map'
   }
 };
 const LANG_KEY='bct_hub_lang';

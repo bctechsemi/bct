@@ -708,7 +708,17 @@
   $('btnPdf').addEventListener('click', function(){
     var el = $('a4sheet');
     var prevZoom = el.style.zoom;
+    var prev = { height: el.style.height, minHeight: el.style.minHeight, overflow: el.style.overflow, marginBottom: el.style.marginBottom };
     el.style.zoom = 1; // export must always be true-scale regardless of on-screen view mode
+    // A sheet of exactly 297mm (1122.5px) rounds up to 1123px in the canvas and spills a
+    // blank 2nd page. If the content fits on one page, export it slightly shorter.
+    el.style.marginBottom = '0';
+    var A4PX = 297 * 96 / 25.4;
+    if (el.scrollHeight <= Math.ceil(A4PX)){
+      el.style.minHeight = '0';
+      el.style.height = '296mm';
+      el.style.overflow = 'hidden';
+    }
     var fname = (($('f_quoteno').value || 'BCT-QT')).replace(/[^a-zA-Z0-9-_]/g,'_') + '.pdf';
     var opt = {
       margin: 0, filename: fname,
@@ -716,7 +726,11 @@
       html2canvas: { scale: 2.5, useCORS: true, backgroundColor: '#ffffff' },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
     };
-    function restore(){ el.style.zoom = prevZoom || ''; }
+    function restore(){
+      el.style.zoom = prevZoom || '';
+      el.style.height = prev.height; el.style.minHeight = prev.minHeight;
+      el.style.overflow = prev.overflow; el.style.marginBottom = prev.marginBottom;
+    }
     function showFailureHint(err){
       restore();
       console.error('[BCT PDF] export failed:', err);

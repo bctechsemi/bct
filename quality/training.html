@@ -165,7 +165,7 @@ function render(){
     let h = `<thead><tr><th class="wk">작업자</th>${cs.map(c => `<th title="${esc(c.pass_rule||'')}\n교재: ${esc(c.material||'')}"><b>${esc(c.code)}</b><span>${esc(c.name)}</span><small>${c.minutes ? c.minutes + '분 · ' : ''}${c.cycle_months ? c.cycle_months + '개월마다' : '입사 시 1회'} · ${esc(c.eval_method)}</small></th>`).join('')}</tr></thead><tbody>`;
     ws.forEach(w => {
       const miss = cs.filter(c => courseState(w.id, c).k === 'none').length;
-      h += `<tr><td class="wk"><button type="button" data-card="${w.id}"><b>${esc(w.name)}</b><span>${esc(w.title||'')}</span><small>${w.joined_on ? '입사 ' + w.joined_on : '입사일 미입력'}${miss ? ` · 미이수 ${miss}` : ''}</small></button></td>`;
+      h += `<tr><td class="wk"><button type="button" data-card="${w.id}"><b>${esc(w.name)}</b><span>${esc(w.title||'')}</span>${(() => { const t = [w.joined_on ? '입사 ' + w.joined_on : '', miss ? '미이수 ' + miss : ''].filter(Boolean).join(' · '); return t ? `<small>${t}</small>` : ''; })()}</button></td>`;
       cs.forEach(c => { const s = courseState(w.id, c); h += `<td><button type="button" class="cell" data-w="${w.id}" data-c="${c.id}" aria-label="${esc(w.name)} ${esc(c.name)}">${BADGE[s.k](s)}</button></td>`; });
       h += '</tr>';
     });
@@ -224,7 +224,7 @@ function openCell(wid, cid){
 function openCard(wid){
   const w = worker(wid), rows = st.tr.filter(r => r.worker_id === wid);
   const missing = basicCourses().filter(c => courseState(wid, c).k === 'none');
-  const f = QC.openModal(`${w.name} ${w.title||''} · 교육 이력`, `<div class="skinfo">${esc(w.dept||'')} · ${w.joined_on ? '입사 ' + w.joined_on : '입사일 미입력'}<br>
+  const f = QC.openModal(`${w.name} ${w.title||''} · 교육 이력`, `<div class="skinfo">${[esc(w.dept||''), w.joined_on ? '입사 ' + w.joined_on : ''].filter(Boolean).join(' · ')}<br>
     ${missing.length ? `미이수: ${missing.map(c => esc(c.code + ' ' + c.name)).join(', ')}` : '기본교육 모두 이수 (또는 승인 대기)'}</div>
     <div class="sec-t">기록 ${rows.length}건</div><div class="hist">${rows.map(recHtml).join('') || '<div class="empty" style="padding:14px">교육 기록이 없습니다</div>'}</div>`,
     async () => { setTimeout(() => printCards([wid]), 0); }, { ok:'이력 카드 인쇄', extra: isStaff() ? { label:'+ 교육 기록', run: () => { setTimeout(() => recordForm({ workers:[wid] }), 0); } } : null });

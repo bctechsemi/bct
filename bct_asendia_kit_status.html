@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BCT - Kit Status For ASENDIA</title>
+<link rel="icon" type="image/png" href="https://raw.githubusercontent.com/bctechsemi/bct/refs/heads/main/images/bct_favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Gowun+Batang:wght@400;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+/* Theme (shared with the other hub pages via the same storage key). Applied before first paint. */
+(function(){
+  try{ document.documentElement.setAttribute('data-theme', localStorage.getItem('bct_hub_theme') === 'dark' ? 'dark' : 'light'); }
+  catch(e){ document.documentElement.setAttribute('data-theme', 'light'); }
+})();
+function isDarkTheme(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }
+</script>
+<style>
+  @font-face{ font-family:'KIMM'; src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2212@1.0/KIMM_Bold.woff2') format('woff2'); font-weight:700; font-display:swap; }
+  /* BCT Clay theme: same tokens as bct_asendia_service_progress.html */
+  :root{
+    --canvas:#FFFDF8; --surface-soft:#FAF5E8; --surface-card:#F5F0E0; --surface-strong:#EBE6D6; --page-bg:#FFFAF0;
+    --ink-deep:#0A0A0A; --ink:#1F1F1F; --charcoal:#3A3A3A; --steel:#6A6A6A; --stone:#9A968A;
+    --hairline:#DDD6C3; --hairline-soft:#EBE6D6;
+    --on-ink:#FFFFFF; --ink-hover:#2A2A2A; --input-bg:#FFFFFF;
+    --clay-teal:#1A3A3A; --success:#1F7A50; --attention:#9A6A00; --critical:#C8284C;
+    --r-md:10px; --r-lg:12px; --r-xl:20px; --r-xxl:24px; --r-full:9999px;
+    --font:'Google Sans','Gowun Batang',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    --font-head:'KIMM','Google Sans','Gowun Batang',sans-serif;
+    --font-mono:'JetBrains Mono','Gowun Batang',ui-monospace,monospace;
+  }
+  :root[data-theme="dark"]{
+    --page-bg:#0E1717; --canvas:#152221; --surface-soft:#1A2928; --surface-card:#1D2E2D; --surface-strong:#274040;
+    --ink-deep:#FFFAF0; --ink:#F0EBDD; --charcoal:#D8D3C6; --steel:#A3A89F; --stone:#7E857C;
+    --hairline:#35504E; --hairline-soft:#2B3D3C;
+    --on-ink:#0A0A0A; --ink-hover:#E6E0D0; --input-bg:#0E1717;
+    --clay-teal:#2A5C5C; --success:#5CC28F; --attention:#E8B94A; --critical:#FF6B8B;
+    color-scheme:dark;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{ background:var(--page-bg); color:var(--charcoal); font-family:var(--font); font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased; transition:background .2s, color .2s; }
+  .num{ font-variant-numeric:tabular-nums; }
+  .mono{ font-family:var(--font-mono); font-size:12.5px; }
+
+  /* header (same layout as the service progress page) */
+  .topbar{ display:flex; flex-direction:column; align-items:center; gap:14px; padding:22px 32px 18px; background:var(--page-bg); border-bottom:1px solid var(--hairline-soft); }
+  .brand{ display:flex; align-items:center; gap:16px; }
+  .brand img{ height:48px; width:auto; display:block; }
+  .brand-text-kr{ font-family:var(--font-head); font-weight:700; font-size:30px; letter-spacing:-.02em; color:var(--ink-deep); text-align:center; }
+  .brand-text-sub{ font-family:var(--font-mono); font-size:11px; letter-spacing:.06em; color:var(--steel); margin-top:4px; text-align:center; }
+  .topbar-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .user-email{ font-family:var(--font-mono); font-size:11px; color:var(--steel); margin-right:4px; }
+  .section-nav{ background:var(--page-bg); border-bottom:1px solid var(--hairline-soft); padding:14px 32px; display:flex; justify-content:center; }
+  .section-tabs{ display:inline-flex; gap:2px; padding:4px; background:var(--surface-card); border-radius:var(--r-full); flex-wrap:wrap; justify-content:center; }
+  .topbar > *, .section-nav > *{ max-width:100%; }
+  .section-tab{ font-family:var(--font); font-weight:600; font-size:13.5px; padding:8px 22px; border-radius:var(--r-full); border:none; background:transparent; color:var(--steel); cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:4px; }
+  .section-tab:hover{ color:var(--ink-deep); }
+  .section-tab.active{ background:var(--ink-deep); color:var(--on-ink); }
+
+  .content{ padding:28px 32px 64px; max-width:min(1600px, 96vw); margin:0 auto; }
+  .page-head h1{ font-family:var(--font-head); font-weight:700; font-size:clamp(26px,2.4vw,32px); letter-spacing:-.02em; color:var(--ink-deep); margin:0 0 8px; }
+  .page-head p{ font-size:14px; color:var(--steel); margin:0 0 22px; }
+  h2.sec{ font-family:var(--font-head); font-weight:700; font-size:19px; color:var(--ink-deep); margin:34px 0 6px; letter-spacing:-.01em; }
+  .sec-note{ font-size:13px; color:var(--steel); margin:0 0 12px; }
+
+  /* buttons and inputs */
+  .btn{ font-family:var(--font); font-weight:600; font-size:12.5px; padding:7px 18px; border-radius:999px; border:2px solid transparent; cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+  .btn-primary{ background:var(--ink-deep); color:var(--on-ink); border-color:var(--ink-deep); }
+  .btn-primary:hover{ background:var(--ink-hover); }
+  .btn-ghost{ background:var(--surface-card); color:var(--ink-deep); }
+  .btn-ghost:hover{ background:var(--surface-strong); }
+  .input, .select{ font-family:var(--font); font-size:14px; color:var(--ink); background:var(--input-bg); border:1px solid var(--hairline); border-radius:var(--r-lg); padding:0 14px; height:40px; }
+  .input:focus, .select:focus{ outline:none; border:2px solid var(--ink-deep); padding:0 13px; }
+  .toolbar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .toolbar .grow{ flex:1; }
+  .chk{ display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--charcoal); cursor:pointer; }
+  .chips{ display:inline-flex; gap:2px; padding:3px; background:var(--surface-card); border-radius:var(--r-full); }
+  .chip{ font-family:var(--font); font-size:12.5px; font-weight:600; padding:6px 14px; border:none; border-radius:var(--r-full); background:transparent; color:var(--steel); cursor:pointer; }
+  .chip.active{ background:var(--ink-deep); color:var(--on-ink); }
+
+  /* tables */
+  .table-wrap{ background:var(--canvas); border:1px solid var(--hairline-soft); border-radius:var(--r-xl); overflow:auto; }
+  table.t{ width:100%; border-collapse:collapse; font-size:13px; }
+  table.t th{ text-align:left; font-family:var(--font-mono); font-weight:600; font-size:10.5px; letter-spacing:.06em; color:var(--steel); background:var(--surface-soft); padding:11px 12px; border-bottom:1px solid var(--hairline-soft); white-space:nowrap; position:sticky; top:0; z-index:1; }
+  table.t td{ padding:10px 12px; border-bottom:1px solid var(--hairline-soft); vertical-align:middle; }
+  table.t tbody tr:last-child td{ border-bottom:none; }
+  table.t th.r, table.t td.r{ text-align:right; }
+  table.t th.c, table.t td.c{ text-align:center; }
+  table.t tbody tr.click{ cursor:pointer; }
+  table.t tbody tr.click:hover{ background:var(--surface-soft); }
+  table.t tbody tr.sel{ background:var(--surface-card); }
+  tr.group td{ background:var(--surface-soft); font-weight:600; color:var(--ink-deep); font-size:12.5px; }
+  .nowrap{ white-space:nowrap; }
+  .sub{ display:block; font-size:12px; color:var(--steel); }
+  .tag{ font-size:11.5px; font-weight:600; margin-left:6px; white-space:nowrap; }
+  .tag.eol{ color:var(--critical); }
+  .tag.alt{ color:var(--success); }
+  .thumb{ width:44px; height:44px; border-radius:8px; object-fit:cover; display:block; background:var(--surface-card); }
+  .thumb.none{ display:grid; place-items:center; font-size:10px; color:var(--stone); }
+  .empty-note{ font-size:13px; color:var(--steel); padding:30px; text-align:center; }
+
+  /* status as coloured text */
+  .st{ font-weight:600; white-space:nowrap; }
+  .st-done{ color:var(--steel); font-weight:500; }
+  .st-wait{ color:var(--attention); }
+  .st-ok{ color:var(--success); }
+  .st-risk{ color:var(--critical); }
+  .st-blank{ color:var(--stone); font-weight:500; font-style:italic; }
+  .short{ font-weight:700; color:var(--ink-deep); }
+  .meter{ display:inline-block; width:64px; height:6px; border-radius:3px; background:var(--surface-strong); vertical-align:middle; margin-right:8px; overflow:hidden; }
+  .meter i{ display:block; height:100%; background:var(--clay-teal); }
+
+  /* item modal */
+  .modal-overlay{ position:fixed; inset:0; background:rgba(10,10,10,.45); display:flex; align-items:flex-start; justify-content:center; padding:40px 20px; overflow-y:auto; z-index:60; }
+  .modal-card{ background:var(--page-bg); border-radius:var(--r-xxl); width:100%; max-width:880px; padding:26px 28px; box-shadow:0 24px 60px rgba(42,29,8,.28); }
+  .modal-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:16px; }
+  .modal-head h3{ font-family:var(--font-head); font-size:20px; margin:0; color:var(--ink-deep); }
+  .modal-close{ background:none; border:none; font-size:20px; color:var(--steel); cursor:pointer; line-height:1; padding:4px; }
+  .photos{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; }
+  .photo{ background:var(--surface-card); border-radius:var(--r-lg); overflow:hidden; }
+  .photo img{ width:100%; height:300px; object-fit:contain; display:block; background:var(--surface-soft); cursor:zoom-in; }
+  .photo .cap{ font-size:12px; color:var(--steel); padding:8px 12px; }
+  .photo.none{ display:grid; place-items:center; height:200px; color:var(--stone); font-size:13px; }
+  .kv{ display:grid; grid-template-columns:120px 1fr; gap:6px 14px; font-size:13.5px; margin-bottom:18px; }
+  .kv dt{ color:var(--steel); }
+  .kv dd{ margin:0; color:var(--ink); }
+  .modal-card h4{ font-size:14px; margin:18px 0 8px; color:var(--ink-deep); }
+  .lightbox{ position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:80; display:grid; place-items:center; cursor:zoom-out; }
+  .lightbox img{ max-width:94vw; max-height:92vh; }
+
+  /* login */
+  .login-wrap{ min-height:70vh; display:flex; align-items:center; justify-content:center; padding:40px 20px; }
+  .login-card{ width:100%; max-width:380px; background:var(--surface-soft); border-radius:var(--r-xxl); padding:36px 32px; text-align:center; }
+  .login-logo{ height:60px; width:auto; margin:0 auto 20px; display:block; }
+  .login-card .field{ text-align:left; margin-bottom:12px; display:flex; flex-direction:column; gap:6px; }
+  .login-card label{ font-size:12px; color:var(--charcoal); font-weight:700; }
+  .login-id-row{ display:flex; }
+  .login-id-row .input{ border-radius:var(--r-lg) 0 0 var(--r-lg); flex:1; min-width:0; }
+  .login-domain{ display:flex; align-items:center; padding:0 14px; font-size:13.5px; color:var(--steel); background:var(--surface-card); border:1px solid var(--hairline); border-left:none; border-radius:0 var(--r-lg) var(--r-lg) 0; white-space:nowrap; }
+  .field-error{ font-size:12.5px; color:var(--critical); margin-bottom:10px; }
+  .hint{ font-size:11.5px; color:var(--steel); margin-top:14px; }
+  .login-card .input{ width:100%; }
+
+  .toast{ position:fixed; bottom:26px; left:50%; transform:translateX(-50%); background:var(--ink-deep); color:var(--on-ink); padding:12px 22px; border-radius:var(--r-full); font-size:13px; z-index:90; }
+  :root[data-theme="dark"] .brand img, :root[data-theme="dark"] .login-logo{ filter:brightness(0) invert(1); }
+  .theme-fab{ position:absolute; top:22px; right:24px; z-index:55; width:38px; height:38px; border-radius:50%; border:none; padding:0; background:var(--surface-card); color:var(--ink-deep); display:grid; place-items:center; cursor:pointer; }
+  .theme-fab svg{ width:18px; height:18px; }
+  .theme-fab .i-sun{ display:none; }
+  :root[data-theme="dark"] .theme-fab .i-sun{ display:block; }
+  :root[data-theme="dark"] .theme-fab .i-moon{ display:none; }
+
+  /* input modes (reply / receipt entry) */
+  .btn-sm{ padding:6px 14px; font-size:12px; }
+  .btn:disabled{ opacity:.5; cursor:default; }
+  .cell-input{ font-family:var(--font); font-size:13px; color:var(--ink); background:var(--input-bg); border:1px solid var(--hairline); border-radius:8px; padding:6px 8px; height:34px; }
+  .cell-input:focus{ outline:none; border:2px solid var(--ink-deep); padding:5px 7px; }
+  .cell-input.n{ width:76px; text-align:right; }
+  .cell-input.d{ width:148px; }
+  .cell-input.t{ width:100%; min-width:170px; }
+  .mode-bar{ position:sticky; bottom:0; z-index:20; display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding:12px 16px; background:var(--canvas); border:1px solid var(--hairline); border-radius:var(--r-lg); box-shadow:0 -6px 18px rgba(42,29,8,.10); }
+  .mode-bar .msg{ font-size:13px; color:var(--charcoal); margin-right:auto; }
+  .mode-bar .input, .mode-bar .select{ height:36px; }
+  .mode-title{ font-size:13px; font-weight:700; color:var(--ink-deep); }
+  .photo-tools{ display:flex; gap:8px; flex-wrap:wrap; padding:8px 12px 10px; }
+  .photo-tools label.btn input{ display:none; }
+  .settings-grid{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .settings-grid h3{ font-size:14px; margin:0 0 8px; color:var(--ink-deep); }
+
+  @media (max-width:760px){
+    .settings-grid{ grid-template-columns:1fr; }
+    .topbar, .section-nav{ padding-left:16px; padding-right:16px; }
+    .content{ padding:20px 16px 48px; }
+    .brand{ gap:10px; }
+    .brand img{ height:34px; }
+    .brand-text-kr{ font-size:22px; }
+    .toolbar .grow{ display:none; }
+    .toolbar .input, .toolbar .select{ width:100% !important; }
+    .section-tab{ padding:7px 14px; font-size:12.5px; }
+    .photos{ grid-template-columns:1fr; }
+    .kv{ grid-template-columns:96px 1fr; }
+    .theme-fab{ top:12px; right:12px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   ASENDIA 사급부품 현황 (조회)
+   - 데이터: Supabase CM_ASENDIA의 kit_status_v(차수 × 품목 현황), kit_lots, kit_item_photos,
+     kit_receipts, kit_replies. 마이그레이션은 CM_A/kit-portal/supabase/migrations 참고.
+   - 로그인 세션은 bct_asendia_service_progress.html과 같은 키를 써서 한 번 로그인하면 이어진다.
+============================================================ */
+const CONFIG = {
+  SUPABASE_URL: 'https://okiamzritzrrxhouzolm.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_nmVTVGoaQqIMKvit5YHL5g_S7uahQlr'
+};
+const BASE = CONFIG.SUPABASE_URL.replace(/\/$/, '');
+const REST = BASE + '/rest/v1/';
+const AUTH_URL = BASE + '/auth/v1';
+const STORAGE_URL = BASE + '/storage/v1';
+const PHOTO_BUCKET = 'kit-photos';
+const SESSION_KEY = 'bct_po_status_session_v1';
+const LOGIN_DOMAIN = '@ase-semi.com';
+const LOGO = 'https://raw.githubusercontent.com/bctechsemi/bct/refs/heads/main/images/bct_logo_transparent.png';
+const DEFAULT_RECEIPT_NOTE = '소요량 확인 엑셀 기준 입고 누계';
+
+/* 상태: 나쁜 순서(앞일수록 먼저 챙길 것) */
+const STATUS_ORDER = ['약속 경과', '납기 위험', '회신 대기', '미집계', '일정 확정', '입고 완료'];
+const STATUS_CLASS = { '약속 경과':'st-risk', '납기 위험':'st-risk', '회신 대기':'st-wait', '미집계':'st-blank', '일정 확정':'st-ok', '입고 완료':'st-done' };
+const CATEGORY_ORDER = ['PCB ASSY', '부품', '기구물'];
+
+const state = {
+  session:null, profile:null, authView:'checking', authError:'', authLoading:false,
+  loading:true, error:null, toast:null,
+  rows:[], lots:[], receiptNotes:{}, photos:{}, photoUrls:{},
+  selectedLot:null, cat:'all', comp:'all', shortOnly:false, query:'',
+  modalItem:null, modalReplies:null, modalReceipts:null, lightbox:null,
+  /* 입력: 'reply' = 공급 예정일 회신(모든 계정), 'receipt' = 입고 입력(BCT 내부) */
+  mode:null, drafts:{}, saving:false, receiptKind:'입고', receiptDate:null, photoBusy:null,
+  settings:null
+};
+const RECEIPT_KINDS = ['입고', '재고조사', '재공급', '조정'];
+const REPLIER_KEY = 'bct_kit_replier_name';
+function isInternal(){ return !!state.profile && (state.profile.role === 'admin' || state.profile.role === 'engineer'); }
+function isAdmin(){ return !!state.profile && state.profile.role === 'admin'; }
+function todayStr(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+
+/* ---------- helpers ---------- */
+function esc(v){ return v===null || v===undefined ? '' : String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function qty(n){ return n===null || n===undefined ? '—' : Number(n).toLocaleString('ko-KR'); }
+function ymd(s){ return s ? String(s).slice(0,10).replace(/-/g,'.') : '—'; }
+function md(s){ if(!s) return '—'; const d = new Date(String(s).slice(0,10) + 'T00:00:00'); return (d.getMonth()+1) + '/' + d.getDate() + ' (' + '일월화수목금토'[d.getDay()] + ')'; }
+function st(s){ return '<span class="st ' + (STATUS_CLASS[s] || '') + '">' + esc(s) + '</span>'; }
+function worst(list){ let w = null; list.forEach(s => { if(w===null || STATUS_ORDER.indexOf(s) < STATUS_ORDER.indexOf(w)) w = s; }); return w; }
+function showToast(m){ state.toast = m; render(); setTimeout(() => { state.toast = null; render(); }, 2600); }
+function headers(extra){
+  const token = state.session && state.session.access_token ? state.session.access_token : CONFIG.SUPABASE_ANON_KEY;
+  return Object.assign({ apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, extra || {});
+}
+async function getJson(path){
+  const res = await fetch(REST + path, { headers: headers() });
+  if(!res.ok){ const t = await res.text(); throw new Error('HTTP ' + res.status + ' ' + t.slice(0,160)); }
+  return res.json();
+}
+/* 쓰기: method = POST / PATCH / DELETE. 실패하면 서버 메시지를 담아 예외 */
+async function writeJson(method, path, body, prefer){
+  const res = await fetch(REST + path, { method, headers: headers({ Prefer: prefer || 'return=minimal' }), body: body === undefined ? undefined : JSON.stringify(body) });
+  if(!res.ok){ const t = await res.text(); throw new Error(friendlyError(res.status, t)); }
+}
+function friendlyError(status, text){
+  if(status === 401 || status === 403 || /row-level security/i.test(text)) return '이 계정에는 권한이 없습니다.';
+  return 'HTTP ' + status + ' ' + String(text).slice(0, 160);
+}
+
+/* ---------- auth (same flow and storage key as the service progress page) ---------- */
+function saveSession(s){ try{ localStorage.setItem(SESSION_KEY, JSON.stringify(s)); }catch(e){} }
+function loadSavedSession(){ try{ const s = localStorage.getItem(SESSION_KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
+function clearSavedSession(){ try{ localStorage.removeItem(SESSION_KEY); }catch(e){} }
+async function refreshSession(){
+  if(!state.session || !state.session.refresh_token) return false;
+  try{
+    const res = await fetch(AUTH_URL + '/token?grant_type=refresh_token', { method:'POST', headers:{ apikey: CONFIG.SUPABASE_ANON_KEY, 'Content-Type':'application/json' }, body: JSON.stringify({ refresh_token: state.session.refresh_token }) });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error_description || data.msg);
+    state.session = { access_token:data.access_token, refresh_token:data.refresh_token, expires_at:Date.now() + data.expires_in*1000, user:data.user || state.session.user };
+    saveSession(state.session);
+    return true;
+  }catch(e){ return false; }
+}
+async function loadProfile(){
+  try{
+    const rows = await getJson('profiles?select=role,email&id=eq.' + state.session.user.id);
+    state.profile = rows[0] || { role:'customer', email: state.session.user.email };
+  }catch(e){ state.profile = { role:'customer', email: state.session.user.email }; }
+}
+async function initAuth(){
+  const saved = loadSavedSession();
+  if(saved){
+    state.session = saved;
+    if(!saved.expires_at || saved.expires_at < Date.now() + 30000){
+      if(!(await refreshSession())){ state.session = null; clearSavedSession(); }
+    }
+  }
+  if(state.session){ await loadProfile(); state.authView = 'app'; } else { state.authView = 'login'; }
+  render();
+  if(state.authView === 'app') loadAll();
+}
+async function login(){
+  let email = document.getElementById('auth_email').value.trim();
+  const password = document.getElementById('auth_password').value;
+  if(email && email.indexOf('@') === -1) email += LOGIN_DOMAIN;
+  if(!email || !password){ state.authError = '아이디와 비밀번호를 입력해 주세요.'; render(); return; }
+  state.authLoading = true; state.authError = ''; render();
+  try{
+    const res = await fetch(AUTH_URL + '/token?grant_type=password', { method:'POST', headers:{ apikey: CONFIG.SUPABASE_ANON_KEY, 'Content-Type':'application/json' }, body: JSON.stringify({ email, password }) });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error_description || data.msg || ('HTTP ' + res.status));
+    state.session = { access_token:data.access_token, refresh_token:data.refresh_token, expires_at:Date.now() + data.expires_in*1000, user:data.user };
+    saveSession(state.session);
+    await loadProfile();
+    state.authView = 'app';
+  }catch(e){ state.authError = '로그인 실패: ' + e.message; }
+  state.authLoading = false; render();
+  if(state.authView === 'app') loadAll();
+}
+async function logout(){
+  try{ await fetch(AUTH_URL + '/logout', { method:'POST', headers: headers() }); }catch(e){}
+  state.session = null; state.profile = null; state.rows = []; state.authView = 'login';
+  clearSavedSession(); render();
+}
+
+/* ---------- data ---------- */
+async function loadAll(){
+  state.loading = true; state.error = null; render();
+  try{
+    const [rows, lots, photos, receipts] = await Promise.all([
+      getJson('kit_status_v?select=*&order=po_id.asc,sort_no.asc'),
+      getJson('kit_lots?select=po_id,note,active&active=eq.true'),
+      getJson('kit_item_photos?select=item_code,kind,storage_path,caption'),
+      getJson('kit_receipts?select=po_id,item_code,note,created_at&order=created_at.asc')
+    ]);
+    applyData(rows, lots, photos, receipts);
+    signPhotos();
+  }catch(e){ state.error = e.message; }
+  state.loading = false; render();
+  if(isAdmin() && !state.settings) loadSettings();
+}
+function applyData(rows, lots, photos, receipts){
+  state.rows = rows;
+  /* 차수 이름: 같은 PO·모델 안에서 po_id 순서로 1차, 2차 … */
+  const byLot = {};
+  rows.forEach(r => {
+    const l = byLot[r.po_id] || (byLot[r.po_id] = { po_id:r.po_id, po_number:r.po_number, model:r.model_name, erp:r.erp_code, ordered_set:r.ordered_set, due:r.due_date, statuses:[], items:0, done:0, counted:0, short:0, wait:0, blank:0 });
+    l.items++; l.statuses.push(r.status);
+    if(r.receipt_count > 0) l.counted++;
+    if(r.status === '입고 완료') l.done++;
+    if(r.short_qty > 0) l.short++;
+    if(r.status === '회신 대기') l.wait++;
+    if(r.status === '미집계') l.blank++;
+  });
+  const list = Object.values(byLot).sort((a,b) => (a.due||'').localeCompare(b.due||'') || a.po_number.localeCompare(b.po_number) || a.model.localeCompare(b.model) || a.po_id - b.po_id);
+  const seq = {};
+  list.forEach(l => { const k = l.po_number + '|' + l.erp; seq[k] = (seq[k] || 0) + 1; l.seq = seq[k]; l.status = worst(l.statuses); });
+  const note = {}; (lots || []).forEach(x => { note[x.po_id] = x.note; });
+  list.forEach(l => { l.note = note[l.po_id] || ''; });
+  state.lots = list;
+  if(state.selectedLot === null || !byLot[state.selectedLot]) state.selectedLot = list.length ? list[0].po_id : null;
+
+  state.photos = {};
+  (photos || []).forEach(p => { (state.photos[p.item_code] = state.photos[p.item_code] || {})[p.kind] = p; });
+  state.receiptNotes = {};
+  (receipts || []).forEach(x => { if(x.note && x.note !== DEFAULT_RECEIPT_NOTE) state.receiptNotes[x.po_id + '|' + x.item_code] = x.note; });
+}
+async function signPhotos(){
+  const paths = [];
+  Object.values(state.photos).forEach(k => Object.values(k).forEach(p => { if(!state.photoUrls[p.storage_path]) paths.push(p.storage_path); }));
+  if(!paths.length) return;
+  try{
+    const res = await fetch(STORAGE_URL + '/object/sign/' + PHOTO_BUCKET, { method:'POST', headers: headers(), body: JSON.stringify({ expiresIn: 3600, paths }) });
+    if(!res.ok) return;
+    (await res.json()).forEach(x => { if(x.signedURL) state.photoUrls[x.path] = STORAGE_URL + x.signedURL; });
+    render();
+  }catch(e){ /* 사진을 못 불러와도 표는 그대로 보인다 */ }
+}
+function photoUrl(code, kind){
+  const p = state.photos[code] && state.photos[code][kind];
+  return p ? state.photoUrls[p.storage_path] : null;
+}
+
+/* ---------- actions ---------- */
+function selectLot(id){ state.selectedLot = id; state.comp = 'all'; render(); const el = document.getElementById('lot-detail'); if(el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
+function setCat(c){ state.cat = c; render(); }
+function setComp(c){ state.comp = c; render(); }
+function setShortOnly(v){ state.shortOnly = v; render(); }
+function setQuery(v){ state.query = v; render(); }
+function refreshData(){ loadAll().then(() => showToast('최신 데이터를 불러왔습니다.')); }
+async function openItem(code){
+  state.modalItem = code; state.modalReplies = null; state.modalReceipts = null; render();
+  try{
+    const [rep, rec] = await Promise.all([
+      getJson('kit_replies?select=po_id,supply_date,qty,comment,replier_name,created_at&item_code=eq.' + encodeURIComponent(code) + '&order=created_at.desc'),
+      getJson('kit_receipts?select=po_id,qty,bad_qty,received_on,kind,note&item_code=eq.' + encodeURIComponent(code) + '&order=received_on.desc,created_at.desc')
+    ]);
+    if(state.modalItem === code){ state.modalReplies = rep; state.modalReceipts = rec; render(); }
+  }catch(e){ if(state.modalItem === code){ state.modalReplies = []; state.modalReceipts = []; render(); } }
+}
+function closeItem(){ state.modalItem = null; render(); }
+function openLightbox(url){ state.lightbox = url; render(); }
+function closeLightbox(){ state.lightbox = null; render(); }
+
+/* ---------- 입력 모드: 공급 예정일 회신 / 입고 입력 ---------- */
+function setMode(m){
+  if(m === 'receipt' && !isInternal()) return;
+  if(state.mode && countDrafts() && !confirm('입력 중인 내용이 저장되지 않습니다. 닫을까요?')) return;
+  state.mode = (state.mode === m) ? null : m;
+  state.drafts = {};
+  if(state.mode === 'receipt' && !state.receiptDate) state.receiptDate = todayStr();
+  render();
+}
+function draftKey(r){ return r.po_id + '|' + r.item_code; }
+/* 입력칸 값만 저장하고 다시 그리지 않는다(입력 중 커서 유지). 건수 표시만 고친다 */
+function setDraft(el){
+  const k = el.dataset.k, f = el.dataset.f;
+  const d = state.drafts[k] || (state.drafts[k] = {});
+  d[f] = el.value;
+  const n = document.getElementById('draft_count');
+  if(n) n.textContent = countDrafts();
+}
+function draftFilled(d){
+  if(!d) return false;
+  return state.mode === 'reply' ? !!(d.supply || (d.comment && d.comment.trim())) : (d.qty !== undefined && d.qty !== '');
+}
+function countDrafts(){ return Object.values(state.drafts).filter(draftFilled).length; }
+function savedReplierName(){ try{ return localStorage.getItem(REPLIER_KEY) || ''; }catch(e){ return ''; } }
+
+async function saveReplies(){
+  const nameEl = document.getElementById('replier_name');
+  const name = nameEl ? nameEl.value.trim() : '';
+  const rows = Object.entries(state.drafts).filter(([, d]) => draftFilled(d)).map(([k, d]) => {
+    const [po, code] = k.split('|');
+    return { po_id: Number(po), item_code: code, supply_date: d.supply || null,
+             qty: d.qty === undefined || d.qty === '' ? null : Number(d.qty),
+             comment: d.comment && d.comment.trim() ? d.comment.trim() : null, replier_name: name };
+  });
+  if(!rows.length){ showToast('입력한 회신이 없습니다.'); return; }
+  if(!name){ showToast('회신자 이름을 적어 주세요.'); if(nameEl) nameEl.focus(); return; }
+  if(rows.some(r => r.qty !== null && !(r.qty >= 0))){ showToast('수량은 0 이상의 숫자로 적어 주세요.'); return; }
+  try{ localStorage.setItem(REPLIER_KEY, name); }catch(e){}
+  state.saving = true; render();
+  try{
+    await writeJson('POST', 'kit_replies', rows);
+    state.mode = null; state.drafts = {};
+    await loadAll();
+    showToast(rows.length + '건 회신을 저장했습니다.');
+  }catch(e){ showToast('저장하지 못했습니다: ' + e.message); }
+  state.saving = false; render();
+}
+
+async function saveReceipts(){
+  const kind = state.receiptKind, date = state.receiptDate || todayStr();
+  const noteEl = document.getElementById('receipt_note');
+  const note = noteEl && noteEl.value.trim() ? noteEl.value.trim() : null;
+  const rows = Object.entries(state.drafts).filter(([, d]) => draftFilled(d)).map(([k, d]) => {
+    const [po, code] = k.split('|');
+    return { po_id: Number(po), item_code: code, qty: Number(d.qty), bad_qty: d.bad === undefined || d.bad === '' ? 0 : Number(d.bad),
+             received_on: date, kind, note };
+  });
+  if(!rows.length){ showToast('입력한 수량이 없습니다.'); return; }
+  if(rows.some(r => !Number.isFinite(r.qty) || !Number.isFinite(r.bad_qty) || r.bad_qty < 0)){ showToast('수량을 숫자로 적어 주세요. 불량 수량은 0 이상입니다.'); return; }
+  if(kind !== '조정' && rows.some(r => r.qty < 0)){ showToast('음수 수량은 구분을 \'조정\'으로 골라야 합니다.'); return; }
+  state.saving = true; render();
+  try{
+    await writeJson('POST', 'kit_receipts', rows);
+    state.mode = null; state.drafts = {};
+    await loadAll();
+    showToast(rows.length + '건 입고를 저장했습니다.');
+  }catch(e){ showToast('저장하지 못했습니다: ' + e.message); }
+  state.saving = false; render();
+}
+function setReceiptKind(v){ state.receiptKind = v; }
+function setReceiptDate(v){ state.receiptDate = v; }
+
+/* ---------- 사진 (BCT 내부): 긴 변 1600px JPEG로 줄여 올린다 ---------- */
+function resizeImage(file, maxSide){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? resolve(b) : reject(new Error('이미지를 변환하지 못했습니다.')), 'image/jpeg', 0.85);
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => reject(new Error('이미지 파일을 읽지 못했습니다.'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+function storagePath(path){ return path.split('/').map(encodeURIComponent).join('/'); }
+async function uploadPhoto(code, kind, input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  if(!/^image\//.test(file.type)){ showToast('이미지 파일만 올릴 수 있습니다.'); return; }
+  state.photoBusy = kind; render();
+  const old = state.photos[code] && state.photos[code][kind];
+  try{
+    const blob = await resizeImage(file, 1600);
+    const path = code + '/' + kind + '-' + Date.now() + '.jpg';
+    const up = await fetch(STORAGE_URL + '/object/' + PHOTO_BUCKET + '/' + storagePath(path), {
+      method:'POST', headers: { apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + state.session.access_token, 'Content-Type':'image/jpeg' }, body: blob });
+    if(!up.ok){ throw new Error(friendlyError(up.status, await up.text())); }
+    await writeJson('POST', 'kit_item_photos?on_conflict=item_code,kind', [{ item_code: code, kind, storage_path: path }], 'resolution=merge-duplicates,return=minimal');
+    if(old && old.storage_path !== path) await removeObject(old.storage_path);
+    await reloadPhotos();
+    showToast('사진을 저장했습니다.');
+  }catch(e){ showToast('사진을 저장하지 못했습니다: ' + e.message); }
+  state.photoBusy = null; render();
+}
+async function deletePhoto(code, kind){
+  const p = state.photos[code] && state.photos[code][kind];
+  if(!p || !confirm('이 사진을 지울까요?')) return;
+  state.photoBusy = kind; render();
+  try{
+    await writeJson('DELETE', 'kit_item_photos?item_code=eq.' + encodeURIComponent(code) + '&kind=eq.' + kind);
+    await removeObject(p.storage_path);
+    await reloadPhotos();
+    showToast('사진을 지웠습니다.');
+  }catch(e){ showToast('사진을 지우지 못했습니다: ' + e.message); }
+  state.photoBusy = null; render();
+}
+async function removeObject(path){
+  try{ await fetch(STORAGE_URL + '/object/' + PHOTO_BUCKET + '/' + storagePath(path), { method:'DELETE', headers: headers() }); }catch(e){}
+  delete state.photoUrls[path];
+}
+async function reloadPhotos(){
+  const photos = await getJson('kit_item_photos?select=item_code,kind,storage_path,caption');
+  state.photos = {};
+  photos.forEach(p => { (state.photos[p.item_code] = state.photos[p.item_code] || {})[p.kind] = p; });
+  await signPhotos();
+}
+
+/* ---------- 설정 (admin): 현황에 올릴 차수, 모델별 조립·시험 기간 ---------- */
+async function loadSettings(){
+  if(!isAdmin()) return;
+  try{
+    const models = await getJson('kit_model_settings?select=erp_code,model_name,lead_days&order=model_name.asc');
+    const codes = models.map(m => '"' + m.erp_code + '"').join(',');
+    const pos = codes ? await getJson('po_status?select=id,po_number,ordered_item,ordered_set,completed_set,asendia_nbd,erp_code_asendia&erp_code_asendia=in.(' + codes + ')&order=id.desc&limit=60') : [];
+    const lots = await getJson('kit_lots?select=po_id,active,note');
+    state.settings = { models, pos, lots };
+  }catch(e){ state.settings = { error: e.message }; }
+  render();
+}
+async function addLot(){
+  const el = document.getElementById('add_lot');
+  if(!el || !el.value) return;
+  try{
+    await writeJson('POST', 'kit_lots?on_conflict=po_id', [{ po_id: Number(el.value), active: true }], 'resolution=merge-duplicates,return=minimal');
+    await loadAll(); await loadSettings(); showToast('차수를 현황에 올렸습니다.');
+  }catch(e){ showToast('저장하지 못했습니다: ' + e.message); }
+}
+async function setLotActive(poId, active){
+  if(!active && !confirm('이 차수를 현황에서 내릴까요? 입고·회신 기록은 남습니다.')) return;
+  try{
+    await writeJson('PATCH', 'kit_lots?po_id=eq.' + poId, { active });
+    await loadAll(); await loadSettings(); showToast(active ? '차수를 다시 올렸습니다.' : '차수를 현황에서 내렸습니다.');
+  }catch(e){ showToast('저장하지 못했습니다: ' + e.message); }
+}
+async function saveLeadDays(erp){
+  const el = document.getElementById('lead_' + erp);
+  const v = el ? Number(el.value) : NaN;
+  if(!Number.isInteger(v) || v < 0 || v > 365){ showToast('조립·시험 기간은 0~365일 사이 정수로 적어 주세요.'); return; }
+  try{
+    await writeJson('PATCH', 'kit_model_settings?erp_code=eq.' + encodeURIComponent(erp), { lead_days: v });
+    await loadAll(); await loadSettings(); showToast('조립·시험 기간을 저장했습니다.');
+  }catch(e){ showToast('저장하지 못했습니다: ' + e.message); }
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ if(state.lightbox) closeLightbox(); else if(state.modalItem) closeItem(); } });
+
+/* ---------- render ---------- */
+function lotName(l){ return l.model + ' ' + l.seq + '차'; }
+function lotById(id){ return state.lots.find(l => l.po_id === id); }
+
+function renderHeader(){
+  const actions = state.authView === 'app'
+    ? '<span class="user-email">' + esc(state.session && state.session.user ? state.session.user.email : '') + '</span>' +
+      '<button class="btn btn-ghost" onclick="refreshData()">↻ 새로고침</button>' +
+      '<button class="btn btn-ghost" onclick="logout()">로그아웃</button>'
+    : '';
+  return '<div class="topbar"><div class="brand"><img src="' + LOGO + '" alt="BCT 로고"><div>' +
+      '<div class="brand-text-kr">생산 관리 시스템</div><div class="brand-text-sub">ASENDIA 사급부품 현황 (고객사용)</div></div></div>' +
+      '<div class="topbar-actions">' + actions + '</div></div>' +
+    '<div class="section-nav"><div class="section-tabs">' +
+      '<a class="section-tab" href="bct_asendia_service_progress.html">생산진행현황</a>' +
+      '<a class="section-tab" href="bct_asendia_service_progress.html#ncm">부적합 (NCM)</a>' +
+      '<span class="section-tab active">사급부품 현황</span>' +
+      '<a class="section-tab" href="bct_asendia_spc.html" target="_blank" rel="noopener noreferrer">SPC 차트 ↗</a>' +
+    '</div></div>';
+}
+
+function renderLogin(){
+  return '<div class="login-wrap"><div class="login-card"><img class="login-logo" src="' + LOGO + '" alt="BCT 로고">' +
+    (state.authError ? '<div class="field-error">' + esc(state.authError) + '</div>' : '') +
+    '<div class="field"><label>아이디</label><div class="login-id-row"><input class="input" type="text" id="auth_email" placeholder="아이디" autocomplete="username" autocapitalize="off" spellcheck="false" onkeydown="if(event.key===\'Enter\') login()"><span class="login-domain">' + LOGIN_DOMAIN + '</span></div></div>' +
+    '<div class="field"><label>비밀번호</label><input class="input" type="password" id="auth_password" placeholder="********" autocomplete="current-password" onkeydown="if(event.key===\'Enter\') login()"></div>' +
+    '<button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" onclick="login()" ' + (state.authLoading ? 'disabled' : '') + '>' + (state.authLoading ? '로그인 중…' : '로그인') + '</button>' +
+    '<div class="hint">생산진행현황 페이지와 같은 계정으로 로그인합니다.</div></div></div>';
+}
+
+function renderSummary(){
+  const wait = state.rows.filter(r => r.status === '회신 대기').length;
+  const broken = state.rows.filter(r => r.status === '약속 경과').length;
+  const rows = state.lots.map(l => {
+    const pct = l.counted ? Math.round(100 * l.done / l.counted) : 0;
+    return '<tr class="click' + (l.po_id === state.selectedLot ? ' sel' : '') + '" onclick="selectLot(' + l.po_id + ')">' +
+      '<td class="mono nowrap">' + esc(l.po_number) + '</td>' +
+      '<td class="nowrap"><b>' + esc(l.model) + '</b> <span class="sub" style="display:inline">' + l.seq + '차</span></td>' +
+      '<td class="r num">' + qty(l.ordered_set) + '</td>' +
+      '<td class="nowrap num">' + md(l.due) + '</td>' +
+      '<td class="nowrap num"><span class="meter"><i style="width:' + pct + '%"></i></span>' + l.done + ' / ' + l.counted + '</td>' +
+      '<td class="c num">' + (l.short ? '<span class="short">' + l.short + '</span>' : '—') + '</td>' +
+      '<td class="c num">' + (l.wait ? '<span class="st st-wait">' + l.wait + '</span>' : '—') + '</td>' +
+      '<td class="c num">' + (l.blank ? '<span class="st st-blank">' + l.blank + '</span>' : '—') + '</td>' +
+      '<td>' + st(l.status) + '</td></tr>';
+  }).join('');
+  return '<h2 class="sec" style="margin-top:0">차수별 요약</h2>' +
+    '<p class="sec-note">' + state.lots.length + '개 차수 · 공급 예정일 회신이 필요한 품목 <b class="st-wait">' + wait + '</b>건' + (broken ? ' · 약속한 날짜가 지난 품목 <b class="st-risk">' + broken + '</b>건' : '') + '. 행을 누르면 아래에 품목별 상세가 나옵니다.</p>' +
+    '<div class="table-wrap"><table class="t"><thead><tr><th>PO</th><th>모델 · 차수</th><th class="r">수량</th><th>납기</th><th>입고 완료 품목</th><th class="c">미입고</th><th class="c">회신 대기</th><th class="c">미집계</th><th>상태</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="9" class="empty-note">등록된 차수가 없습니다.</td></tr>') + '</tbody></table></div>';
+}
+
+function renderDetail(){
+  const l = lotById(state.selectedLot);
+  if(!l) return '';
+  const rows = state.rows.filter(r => r.po_id === l.po_id);
+  const cats = CATEGORY_ORDER.filter(c => rows.some(r => r.category === c));
+  const comps = Array.from(new Set(rows.map(r => r.component).filter(Boolean)));
+  const q = state.query.trim().toLowerCase();
+  const shown = rows.filter(r =>
+    (state.cat === 'all' || r.category === state.cat) &&
+    (state.comp === 'all' || r.component === state.comp) &&
+    (!state.shortOnly || r.short_qty > 0 || r.status === '미집계') &&
+    (!q || [r.item_code, r.item_name, r.spec, r.alt_item].some(v => v && String(v).toLowerCase().indexOf(q) >= 0)));
+  const mode = state.mode;
+  const cols = mode === 'reply' ? 13 : mode === 'receipt' ? 12 : 11;
+  /* 입력칸: 값은 state.drafts에만 담고, 다시 그릴 때 그 값을 채운다 */
+  const inp = (r, f, cls, type, ph) => {
+    const k = draftKey(r), d = state.drafts[k] || {};
+    return '<input class="cell-input ' + cls + '" type="' + type + '" id="in_' + r.po_id + '_' + esc(r.item_code) + '_' + f + '" data-k="' + esc(k) + '" data-f="' + f + '"' +
+      (type === 'number' ? ' step="any"' : '') + (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' value="' + esc(d[f] === undefined ? '' : d[f]) + '" oninput="setDraft(this)">';
+  };
+  let body = '';
+  cats.forEach(c => {
+    const part = shown.filter(r => r.category === c);
+    if(!part.length) return;
+    body += '<tr class="group"><td colspan="' + cols + '">' + esc(c) + ' · ' + part.length + '개 품목</td></tr>';
+    body += part.map(r => {
+      const u = photoUrl(r.item_code, 'overall');
+      const note = state.receiptNotes[r.po_id + '|' + r.item_code];
+      const supplyText = r.supply_date ? md(r.supply_date) + '<span class="sub">' + esc(r.replier_name || '') + (r.reply_count > 1 ? ' · 변경 ' + (r.reply_count - 1) + '회' : '') + '</span>' : '—';
+      let supply = '<td class="nowrap num">' + supplyText + '</td>';
+      if(mode === 'reply'){
+        supply = r.short_qty > 0
+          ? '<td class="nowrap">' + inp(r, 'supply', 'd', 'date') + (r.supply_date ? '<span class="sub">현재 ' + md(r.supply_date) + '</span>' : '') + '</td>' +
+            '<td>' + inp(r, 'qty', 'n', 'number', String(r.short_qty)) + '</td><td>' + inp(r, 'comment', 't', 'text', '예: 부분 납품, 대체품 등') + '</td>'
+          : '<td class="nowrap num">' + supplyText + '</td><td></td><td></td>';
+      } else if(mode === 'receipt'){
+        supply = '<td>' + inp(r, 'qty', 'n', 'number', r.short_qty > 0 ? String(r.short_qty) : '') + '</td><td>' + inp(r, 'bad', 'n', 'number', '0') + '</td>';
+      }
+      const rowOpen = mode ? '<tr>' : '<tr class="click" onclick="openItem(\'' + esc(r.item_code) + '\')">';
+      return rowOpen +
+        '<td>' + (u ? '<img class="thumb" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="thumb none" title="사진 준비 중">—</span>') + '</td>' +
+        '<td class="mono nowrap">' + esc(r.item_code) + '</td>' +
+        '<td>' + esc(r.item_name) + (r.discontinued ? '<span class="tag eol">단종</span>' : '') +
+          (r.alt_item ? '<span class="sub tag alt" style="margin-left:0">승인 대체품 ' + esc(r.alt_item) + '로 사급</span>' : '') +
+          (note ? '<span class="sub">' + esc(note) + '</span>' : '') + '</td>' +
+        '<td class="nowrap">' + esc(r.spec || '') + '</td>' +
+        '<td class="nowrap">' + esc(r.component || '') + '</td>' +
+        '<td class="r num">' + qty(r.unit_qty) + '</td>' +
+        '<td class="r num">' + qty(r.required_qty) + '</td>' +
+        '<td class="r num">' + (r.receipt_count > 0 ? qty(r.received_qty) : '—') + '</td>' +
+        '<td class="r num">' + (r.short_qty > 0 ? '<span class="short">' + qty(r.short_qty) + '</span>' : (r.receipt_count > 0 ? '0' : '—')) + '</td>' +
+        supply +
+        '<td>' + st(r.status) + '</td></tr>';
+    }).join('');
+  });
+  const tail = mode === 'reply'
+      ? '<th>공급 예정일</th><th class="r">수량</th><th>코멘트</th>'
+      : mode === 'receipt' ? '<th class="r">입고 수량</th><th class="r">불량</th>' : '<th>공급 예정일</th>';
+  const modeBtns = '<button class="btn ' + (mode === 'reply' ? 'btn-primary' : 'btn-ghost') + '" onclick="setMode(\'reply\')">' + (mode === 'reply' ? '회신 입력 닫기' : '공급 예정일 회신') + '</button>' +
+    (isInternal() ? '<button class="btn ' + (mode === 'receipt' ? 'btn-primary' : 'btn-ghost') + '" onclick="setMode(\'receipt\')">' + (mode === 'receipt' ? '입고 입력 닫기' : '입고 입력') + '</button>' : '');
+  let bar = '';
+  if(mode === 'reply'){
+    bar = '<div class="mode-bar"><span class="mode-title">공급 예정일 회신</span>' +
+      '<span class="msg">미입고 품목에 공급 예정일·수량·코멘트를 적고 저장하세요. 수량을 비우면 미입고 전량으로 봅니다. 입력한 품목 <b id="draft_count">' + countDrafts() + '</b>건</span>' +
+      '<input class="input" id="replier_name" placeholder="회신자 이름(필수)" value="' + esc(savedReplierName()) + '" style="width:180px">' +
+      '<button class="btn btn-ghost" onclick="setMode(\'reply\')">취소</button>' +
+      '<button class="btn btn-primary" onclick="saveReplies()" ' + (state.saving ? 'disabled' : '') + '>' + (state.saving ? '저장 중…' : '회신 저장') + '</button></div>';
+  } else if(mode === 'receipt'){
+    bar = '<div class="mode-bar"><span class="mode-title">입고 입력</span>' +
+      '<select class="select" onchange="setReceiptKind(this.value)">' + RECEIPT_KINDS.map(k => '<option' + (state.receiptKind === k ? ' selected' : '') + '>' + k + '</option>').join('') + '</select>' +
+      '<input class="input" type="date" value="' + esc(state.receiptDate || todayStr()) + '" onchange="setReceiptDate(this.value)" style="width:160px">' +
+      '<input class="input" id="receipt_note" placeholder="비고(선택)" style="width:200px">' +
+      '<span class="msg">수량을 적은 품목만 기록으로 추가됩니다(기존 기록은 그대로). 입력 <b id="draft_count">' + countDrafts() + '</b>건</span>' +
+      '<button class="btn btn-ghost" onclick="setMode(\'receipt\')">취소</button>' +
+      '<button class="btn btn-primary" onclick="saveReceipts()" ' + (state.saving ? 'disabled' : '') + '>' + (state.saving ? '저장 중…' : '입고 저장') + '</button></div>';
+  }
+  const chip = (val, label) => '<button class="chip' + (state.cat === val ? ' active' : '') + '" onclick="setCat(\'' + val + '\')">' + esc(label) + '</button>';
+  return '<h2 class="sec" id="lot-detail">' + esc(lotName(l)) + ' · 품목별 상세</h2>' +
+    '<p class="sec-note">PO ' + esc(l.po_number) + ' · ' + qty(l.ordered_set) + '대 · 납기 ' + md(l.due) + '. 품목을 누르면 사진과 회신 이력이 열립니다. 미집계는 BCT가 아직 입고 수량을 집계하지 않은 품목입니다.</p>' +
+    '<div class="toolbar">' +
+      '<span class="chips">' + chip('all', '전체') + cats.map(c => chip(c, c)).join('') + '</span>' +
+      '<select class="select" onchange="setComp(this.value)"><option value="all">모든 모듈</option>' + comps.map(c => '<option value="' + esc(c) + '"' + (state.comp === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
+      '<label class="chk"><input type="checkbox" ' + (state.shortOnly ? 'checked' : '') + ' onchange="setShortOnly(this.checked)"> 미입고·미집계만</label>' +
+      '<input class="input" id="kit_search" placeholder="품목코드, 품목명, 규격 검색" value="' + esc(state.query) + '" oninput="setQuery(this.value)" style="width:240px">' +
+      '<span class="grow"></span>' + modeBtns +
+    '</div>' +
+    '<div class="table-wrap"><table class="t"><thead><tr><th>사진</th><th>품목코드</th><th>품목명</th><th>규격</th><th>모듈</th><th class="r">대당</th><th class="r">필요</th><th class="r">입고</th><th class="r">미입고</th>' + tail + '<th>상태</th></tr></thead><tbody>' +
+    (body || '<tr><td colspan="' + cols + '" class="empty-note">조건에 맞는 품목이 없습니다.</td></tr>') + '</tbody></table></div>' + bar;
+}
+
+function itemLabel(v){ return String(v || '').replace(/^\[[^\]]*\]/, ''); }
+function renderSettings(){
+  if(!isAdmin()) return '';
+  const s = state.settings;
+  if(!s) return '<h2 class="sec">설정 (관리자)</h2><div class="empty-note">불러오는 중…</div>';
+  if(s.error) return '<h2 class="sec">설정 (관리자)</h2><div class="empty-note">설정을 불러오지 못했습니다: ' + esc(s.error) + '</div>';
+  const inLots = {}; s.lots.forEach(l => { inLots[l.po_id] = l; });
+  const lotRows = s.pos.filter(p => inLots[p.id]).map(p => {
+    const l = inLots[p.id];
+    return '<tr><td class="mono nowrap">' + esc(p.po_number) + '</td><td>' + esc(itemLabel(p.ordered_item)) + '<span class="sub">id ' + p.id + (l.note ? ' · ' + esc(l.note) : '') + '</span></td>' +
+      '<td class="r num">' + qty(p.ordered_set) + '</td><td class="nowrap num">' + md(p.asendia_nbd) + '</td>' +
+      '<td>' + (l.active ? '<span class="st st-ok">표시 중</span>' : '<span class="st st-blank">내림</span>') + '</td>' +
+      '<td class="r"><button class="btn btn-ghost btn-sm" onclick="setLotActive(' + p.id + ',' + (!l.active) + ')">' + (l.active ? '내리기' : '다시 올리기') + '</button></td></tr>';
+  }).join('');
+  const candidates = s.pos.filter(p => !inLots[p.id]);
+  const models = s.models.map(m => '<tr><td class="nowrap"><b>' + esc(m.model_name) + '</b><span class="sub mono">' + esc(m.erp_code) + '</span></td>' +
+    '<td class="r"><input class="cell-input n" type="number" min="0" max="365" step="1" id="lead_' + esc(m.erp_code) + '" value="' + esc(m.lead_days) + '"> 일</td>' +
+    '<td class="r"><button class="btn btn-ghost btn-sm" onclick="saveLeadDays(\'' + esc(m.erp_code) + '\')">저장</button></td></tr>').join('');
+  return '<h2 class="sec">설정 (관리자)</h2><p class="sec-note">관리자 계정에만 보입니다.</p><div class="settings-grid">' +
+    '<div><h3>현황에 올린 차수</h3><div class="table-wrap"><table class="t"><thead><tr><th>PO</th><th>품목</th><th class="r">수량</th><th>납기</th><th>상태</th><th></th></tr></thead><tbody>' +
+      (lotRows || '<tr><td colspan="6" class="empty-note">없음</td></tr>') + '</tbody></table></div>' +
+      '<div class="toolbar" style="margin-top:10px"><select class="select" id="add_lot" style="flex:1;min-width:0"><option value="">새 차수 선택 (같은 모델의 PO)</option>' +
+        candidates.map(p => '<option value="' + p.id + '">' + esc(p.po_number) + ' · ' + esc(itemLabel(p.ordered_item)) + ' · ' + qty(p.ordered_set) + '대 · 납기 ' + ymd(p.asendia_nbd) + ' (id ' + p.id + ')</option>').join('') +
+      '</select><button class="btn btn-primary" onclick="addLot()">현황에 올리기</button></div></div>' +
+    '<div><h3>모델별 조립·시험 기간</h3><div class="table-wrap"><table class="t"><thead><tr><th>모델</th><th class="r">기간</th><th></th></tr></thead><tbody>' + models + '</tbody></table></div>' +
+      '<p class="sec-note" style="margin-top:8px">공급 예정일 + 이 기간이 납기를 넘으면 \'납기 위험\'으로 표시합니다.</p></div>' +
+  '</div>';
+}
+
+function renderModal(){
+  const code = state.modalItem;
+  const rows = state.rows.filter(r => r.item_code === code);
+  if(!rows.length) return '';
+  const r0 = rows[0];
+  const internal = isInternal();
+  const photo = (kind, label) => {
+    const u = photoUrl(code, kind);
+    const p = state.photos[code] && state.photos[code][kind];
+    const busy = state.photoBusy === kind;
+    /* BCT 내부: 올리기·교체·지우기. 휴대폰에서는 카메라로 바로 찍을 수 있다 */
+    const tools = internal ? '<div class="photo-tools">' +
+        '<label class="btn btn-ghost btn-sm">' + (busy ? '저장 중…' : (p ? '교체' : label + ' 사진 올리기')) +
+          '<input type="file" accept="image/*" ' + (busy ? 'disabled ' : '') + 'onchange="uploadPhoto(\'' + esc(code) + '\',\'' + kind + '\', this)"></label>' +
+        (p ? '<button class="btn btn-ghost btn-sm" onclick="deletePhoto(\'' + esc(code) + '\',\'' + kind + '\')" ' + (busy ? 'disabled' : '') + '>지우기</button>' : '') +
+      '</div>' : '';
+    if(p) return '<div class="photo">' + (u ? '<img src="' + esc(u) + '" alt="' + esc(label) + '" onclick="openLightbox(\'' + esc(u) + '\')">' : '<div class="photo none">불러오는 중…</div>') +
+      '<div class="cap">' + esc(label) + (p.caption ? ' · ' + esc(p.caption) : '') + '</div>' + tools + '</div>';
+    if(internal) return '<div class="photo"><div class="photo none">' + esc(label) + ' 사진 없음</div>' + tools + '</div>';
+    return kind === 'overall' ? '<div class="photo none">사진 준비 중</div>' : '';
+  };
+  const photos = photo('overall', '전체 외형') + photo('detail', '확대');
+  const usage = rows.map(r => {
+    const l = lotById(r.po_id);
+    return '<tr><td class="nowrap">' + esc(l ? lotName(l) : r.po_id) + '<span class="sub mono">' + esc(r.po_number) + '</span></td>' +
+      '<td class="r num">' + qty(r.unit_qty) + '</td><td class="r num">' + qty(r.required_qty) + '</td>' +
+      '<td class="r num">' + (r.receipt_count > 0 ? qty(r.received_qty) : '—') + '</td>' +
+      '<td class="r num">' + (r.short_qty > 0 ? '<span class="short">' + qty(r.short_qty) + '</span>' : (r.receipt_count > 0 ? '0' : '—')) + '</td>' +
+      '<td>' + st(r.status) + '</td></tr>';
+  }).join('');
+  const lotLabel = id => { const l = lotById(id); return l ? lotName(l) : ('차수 ' + id); };
+  const replies = state.modalReplies === null ? '<div class="empty-note">불러오는 중…</div>'
+    : !state.modalReplies.length ? '<div class="empty-note" style="padding:14px">아직 회신이 없습니다.</div>'
+    : '<div class="table-wrap"><table class="t"><thead><tr><th>회신일</th><th>차수</th><th>공급 예정일</th><th class="r">수량</th><th>회신자</th><th>코멘트</th></tr></thead><tbody>' +
+      state.modalReplies.map(x => '<tr><td class="nowrap num">' + ymd(x.created_at) + '</td><td class="nowrap">' + esc(lotLabel(x.po_id)) + '</td><td class="nowrap num">' + md(x.supply_date) + '</td><td class="r num">' + qty(x.qty) + '</td><td class="nowrap">' + esc(x.replier_name) + '</td><td>' + esc(x.comment || '') + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  const receipts = state.modalReceipts === null ? '<div class="empty-note">불러오는 중…</div>'
+    : !state.modalReceipts.length ? '<div class="empty-note" style="padding:14px">입고 기록이 없습니다(미집계).</div>'
+    : '<div class="table-wrap"><table class="t"><thead><tr><th>입고일</th><th>차수</th><th>구분</th><th class="r">수량</th><th class="r">불량</th><th>비고</th></tr></thead><tbody>' +
+      state.modalReceipts.map(x => '<tr><td class="nowrap num">' + ymd(x.received_on) + '</td><td class="nowrap">' + esc(lotLabel(x.po_id)) + '</td><td class="nowrap">' + esc(x.kind) + '</td><td class="r num">' + qty(x.qty) + '</td><td class="r num">' + (x.bad_qty ? qty(x.bad_qty) : '—') + '</td><td>' + esc(x.note === DEFAULT_RECEIPT_NOTE ? '' : (x.note || '')) + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  return '<div class="modal-overlay" onclick="if(event.target===this) closeItem()"><div class="modal-card" role="dialog" aria-modal="true" aria-label="' + esc(r0.item_name) + '">' +
+    '<div class="modal-head"><div><h3>' + esc(r0.item_name) + '</h3><span class="sub mono">' + esc(code) + '</span></div><button class="modal-close" onclick="closeItem()" aria-label="닫기">✕</button></div>' +
+    '<div class="photos">' + photos + '</div>' +
+    '<dl class="kv"><dt>규격</dt><dd>' + esc(r0.spec || '—') + '</dd><dt>구분</dt><dd>' + esc(r0.category) + '</dd><dt>모듈</dt><dd>' + esc(Array.from(new Set(rows.map(r => r.component))).join(', ')) + '</dd>' +
+      (r0.alt_item ? '<dt>승인 대체품</dt><dd>' + esc(r0.alt_item) + '로 사급</dd>' : '') +
+      (r0.discontinued ? '<dt>단종</dt><dd><span class="st st-risk">단종 부품</span></dd>' : '') + '</dl>' +
+    '<h4>이 품목을 쓰는 차수</h4><div class="table-wrap"><table class="t"><thead><tr><th>차수</th><th class="r">대당</th><th class="r">필요</th><th class="r">입고</th><th class="r">미입고</th><th>상태</th></tr></thead><tbody>' + usage + '</tbody></table></div>' +
+    '<h4>공급 예정일 회신 이력</h4>' + replies +
+    '<h4>입고 기록</h4>' + receipts +
+  '</div></div>';
+}
+
+function render(){
+  const active = document.activeElement;
+  const activeId = active && active.id ? active.id : null;
+  const caret = active && typeof active.selectionStart === 'number' ? active.selectionStart : null;
+  let html = renderHeader();
+  if(state.authView === 'checking') html += '<div class="empty-note" style="padding:120px 20px">로그인 정보를 확인하는 중입니다…</div>';
+  else if(state.authView === 'login') html += renderLogin();
+  else {
+    html += '<div class="content"><div class="page-head"><h1>사급부품 현황</h1><p>ASENDIA에서 사급하는 PCB ASSY·부품·기구물의 차수별 입고 현황입니다. 미입고 품목은 아래 \'공급 예정일 회신\'에서 날짜를 알려 주세요.</p></div>';
+    if(state.loading) html += '<div class="empty-note" style="padding:80px 20px">데이터를 불러오는 중입니다…</div>';
+    else if(state.error) html += '<div class="empty-note">데이터를 불러오지 못했습니다: ' + esc(state.error) + '</div>';
+    else html += renderSummary() + renderDetail() + renderSettings();
+    html += '</div>';
+    if(state.modalItem) html += renderModal();
+    if(state.lightbox) html += '<div class="lightbox" onclick="closeLightbox()"><img src="' + esc(state.lightbox) + '" alt=""></div>';
+  }
+  if(state.toast) html += '<div class="toast">' + esc(state.toast) + '</div>';
+  document.getElementById('app').innerHTML = html;
+  if(activeId){
+    const el = document.getElementById(activeId);
+    if(el){ el.focus(); if(caret !== null && el.setSelectionRange){ try{ el.setSelectionRange(caret, caret); }catch(e){} } }
+  }
+}
+
+render();
+initAuth();
+</script>
+<script>
+/* Light / dark toggle (outside #app so re-renders keep it) */
+(function(){
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'theme-fab';
+  b.innerHTML = '<svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>' +
+                '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  function label(){ var t = isDarkTheme() ? '라이트 모드로 전환' : '다크 모드로 전환'; b.setAttribute('aria-label', t); b.title = t; }
+  b.onclick = function(){
+    var next = isDarkTheme() ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try{ localStorage.setItem('bct_hub_theme', next); }catch(e){}
+    label();
+  };
+  document.body.appendChild(b); label();
+})();
+</script>
+</body>
+</html>

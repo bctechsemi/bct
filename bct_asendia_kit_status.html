@@ -98,6 +98,8 @@ function isDarkTheme(){ return document.documentElement.getAttribute('data-theme
   .tag.eol{ color:var(--critical); }
   .tag.alt{ color:var(--success); }
   .thumb{ width:44px; height:44px; border-radius:8px; object-fit:cover; display:block; background:var(--surface-card); }
+  .zoom-pop{ position:fixed; z-index:95; pointer-events:none; width:320px; height:320px; padding:6px; background:var(--canvas); border:1px solid var(--hairline); border-radius:12px; box-shadow:0 12px 32px rgba(42,29,8,.25); display:none; }
+  .zoom-pop img{ width:100%; height:100%; object-fit:contain; display:block; border-radius:8px; background:var(--surface-soft); }
   .thumb.none{ display:grid; place-items:center; font-size:10px; color:var(--stone); }
   .empty-note{ font-size:13px; color:var(--steel); padding:30px; text-align:center; }
 
@@ -221,7 +223,7 @@ const state = {
   modalItem:null, modalReplies:null, modalReceipts:null, lightbox:null,
   /* 입력: 'reply' = 공급 예정일 회신(모든 계정), 'receipt' = 입고 입력(BCT 내부) */
   mode:null, drafts:{}, saving:false, receiptKind:'입고', receiptDate:null, photoBusy:null,
-  settings:null
+  settings:null, showDonePos:false
 };
 const RECEIPT_KINDS = ['입고', '재고조사', '재공급', '조정'];
 const REPLIER_KEY = 'bct_kit_replier_name';
@@ -392,6 +394,27 @@ function closeItem(){ state.modalItem = null; render(); }
 function openLightbox(url){ state.lightbox = url; render(); }
 function closeLightbox(){ state.lightbox = null; render(); }
 
+/* 표 썸네일에 마우스를 올리면 커서 옆에 크게 보여 준다(터치 화면에서는 품목을 눌러 팝업으로 본다) */
+function zoomEl(){
+  let z = document.getElementById('zoom-pop');
+  if(!z){ z = document.createElement('div'); z.id = 'zoom-pop'; z.className = 'zoom-pop'; z.innerHTML = '<img alt="">'; document.body.appendChild(z); }
+  return z;
+}
+function showZoom(img, e){
+  if(window.matchMedia && !window.matchMedia('(hover: hover)').matches) return;
+  const z = zoomEl(); z.firstChild.src = img.src; z.style.display = 'block'; moveZoom(e);
+}
+function moveZoom(e){
+  const z = document.getElementById('zoom-pop');
+  if(!z || z.style.display !== 'block') return;
+  const w = 320, gap = 18;
+  let x = e.clientX + gap, y = e.clientY - w / 2;
+  if(x + w > window.innerWidth - 8) x = e.clientX - gap - w;
+  y = Math.max(8, Math.min(y, window.innerHeight - w - 8));
+  z.style.left = x + 'px'; z.style.top = y + 'px';
+}
+function hideZoom(){ const z = document.getElementById('zoom-pop'); if(z) z.style.display = 'none'; }
+
 /* ---------- 입력 모드: 공급 예정일 회신 / 입고 입력 ---------- */
 function setMode(m){
   if(m === 'receipt' && !isInternal()) return;
@@ -529,7 +552,7 @@ async function loadSettings(){
   try{
     const models = await getJson('kit_model_settings?select=erp_code,model_name,lead_days&order=model_name.asc');
     const codes = models.map(m => '"' + m.erp_code + '"').join(',');
-    const pos = codes ? await getJson('po_status?select=id,po_number,ordered_item,ordered_set,completed_set,asendia_nbd,erp_code_asendia&erp_code_asendia=in.(' + codes + ')&order=id.desc&limit=60') : [];
+    const pos = codes ? await getJson('po_status?select=id,po_number,ordered_item,ordered_set,completed_set,asendia_nbd,erp_code_asendia&erp_code_asendia=in.(' + codes + ')&order=id.desc&limit=300') : [];
     const lots = await getJson('kit_lots?select=po_id,active,note');
     state.settings = { models, pos, lots };
   }catch(e){ state.settings = { error: e.message }; }
@@ -653,7 +676,7 @@ function renderDetail(){
       }
       const rowOpen = mode ? '<tr>' : '<tr class="click" onclick="openItem(\'' + esc(r.item_code) + '\')">';
       return rowOpen +
-        '<td>' + (u ? '<img class="thumb" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="thumb none" title="사진 준비 중">—</span>') + '</td>' +
+        '<td>' + (u ? '<img class="thumb" src="' + esc(u) + '" alt="" loading="lazy" onmouseenter="showZoom(this, event)" onmousemove="moveZoom(event)" onmouseleave="hideZoom()">' : '<span class="thumb none" title="사진 준비 중">—</span>') + '</td>' +
         '<td class="mono nowrap">' + esc(r.item_code) + '</td>' +
         '<td>' + esc(r.item_name) + (r.discontinued ? '<span class="tag eol">단종</span>' : '') +
           (r.alt_item ? '<span class="sub tag alt" style="margin-left:0">승인 대체품 ' + esc(r.alt_item) + '로 사급</span>' : '') +
@@ -717,16 +740,26 @@ function renderSettings(){
       '<td>' + (l.active ? '<span class="st st-ok">표시 중</span>' : '<span class="st st-blank">내림</span>') + '</td>' +
       '<td class="r"><button class="btn btn-ghost btn-sm" onclick="setLotActive(' + p.id + ',' + (!l.active) + ')">' + (l.active ? '내리기' : '다시 올리기') + '</button></td></tr>';
   }).join('');
-  const candidates = s.pos.filter(p => !inLots[p.id]);
+  /* 진행 중 = 완료 수량 < 발주 수량. 끝난 PO는 '완료된 PO도 보기'를 켰을 때만 목록에 둔다 */
+  const inProgress = p => Number(p.completed_set || 0) < Number(p.ordered_set || 0);
+  const pending = s.pos.filter(p => !inLots[p.id] && inProgress(p));
+  const candidates = s.pos.filter(p => !inLots[p.id] && (state.showDonePos || inProgress(p)));
   const models = s.models.map(m => '<tr><td class="nowrap"><b>' + esc(m.model_name) + '</b><span class="sub mono">' + esc(m.erp_code) + '</span></td>' +
     '<td class="r"><input class="cell-input n" type="number" min="0" max="365" step="1" id="lead_' + esc(m.erp_code) + '" value="' + esc(m.lead_days) + '"> 일</td>' +
     '<td class="r"><button class="btn btn-ghost btn-sm" onclick="saveLeadDays(\'' + esc(m.erp_code) + '\')">저장</button></td></tr>').join('');
-  return '<h2 class="sec">설정 (관리자)</h2><p class="sec-note">관리자 계정에만 보입니다.</p><div class="settings-grid">' +
+  const notice = pending.length
+    ? '<p class="sec-note"><b class="st-wait">현황에 올리지 않은 진행 중 PO ' + pending.length + '건</b>이 있습니다: ' +
+        pending.slice(0, 6).map(p => esc(p.po_number) + ' ' + esc(itemLabel(p.ordered_item))).join(', ') + (pending.length > 6 ? ' 외' : '') +
+        '. 아래 목록에서 골라 올려 주세요.</p>'
+    : '<p class="sec-note">현황에 올리지 않은 진행 중 PO는 없습니다. 새 PO는 생산진행현황(Order Book)에 등록되면 아래 목록에 나옵니다. ERP 코드가 BOM에 있는 모델(' + s.models.map(m => esc(m.erp_code)).join(', ') + ')이어야 합니다.</p>';
+  return '<h2 class="sec">설정 (관리자)</h2><p class="sec-note">관리자 계정에만 보입니다.</p>' + notice + '<div class="settings-grid">' +
     '<div><h3>현황에 올린 차수</h3><div class="table-wrap"><table class="t"><thead><tr><th>PO</th><th>품목</th><th class="r">수량</th><th>납기</th><th>상태</th><th></th></tr></thead><tbody>' +
       (lotRows || '<tr><td colspan="6" class="empty-note">없음</td></tr>') + '</tbody></table></div>' +
-      '<div class="toolbar" style="margin-top:10px"><select class="select" id="add_lot" style="flex:1;min-width:0"><option value="">새 차수 선택 (같은 모델의 PO)</option>' +
-        candidates.map(p => '<option value="' + p.id + '">' + esc(p.po_number) + ' · ' + esc(itemLabel(p.ordered_item)) + ' · ' + qty(p.ordered_set) + '대 · 납기 ' + ymd(p.asendia_nbd) + ' (id ' + p.id + ')</option>').join('') +
-      '</select><button class="btn btn-primary" onclick="addLot()">현황에 올리기</button></div></div>' +
+      '<div class="toolbar" style="margin-top:10px"><select class="select" id="add_lot" style="flex:1;min-width:0"><option value="">새 차수 선택 (' + (state.showDonePos ? '완료 포함' : '진행 중 PO') + ', 최근 순)</option>' +
+        candidates.map(p => '<option value="' + p.id + '">' + esc(p.po_number) + ' · ' + esc(itemLabel(p.ordered_item)) + ' · ' + qty(p.ordered_set) + '대 · 납기 ' + ymd(p.asendia_nbd) + (inProgress(p) ? '' : ' · 완료') + ' (id ' + p.id + ')</option>').join('') +
+      '</select><button class="btn btn-primary" onclick="addLot()">현황에 올리기</button></div>' +
+      '<label class="chk"><input type="checkbox" ' + (state.showDonePos ? 'checked' : '') + ' onchange="state.showDonePos=this.checked;render()"> 완료된 PO도 보기</label>' +
+      (candidates.length ? '' : '<p class="sec-note" style="margin-top:6px">올릴 수 있는 ' + (state.showDonePos ? '' : '진행 중 ') + 'PO가 없습니다.</p>') + '</div>' +
     '<div><h3>모델별 조립·시험 기간</h3><div class="table-wrap"><table class="t"><thead><tr><th>모델</th><th class="r">기간</th><th></th></tr></thead><tbody>' + models + '</tbody></table></div>' +
       '<p class="sec-note" style="margin-top:8px">공급 예정일 + 이 기간이 납기를 넘으면 \'납기 위험\'으로 표시합니다.</p></div>' +
   '</div>';
@@ -786,6 +819,7 @@ function renderModal(){
 }
 
 function render(){
+  hideZoom();
   const active = document.activeElement;
   const activeId = active && active.id ? active.id : null;
   const caret = active && typeof active.selectionStart === 'number' ? active.selectionStart : null;

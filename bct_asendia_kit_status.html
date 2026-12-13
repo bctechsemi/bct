@@ -223,7 +223,7 @@ const state = {
   modalItem:null, modalReplies:null, modalReceipts:null, lightbox:null,
   /* 입력: 'reply' = 공급 예정일 회신(모든 계정), 'receipt' = 입고 입력(BCT 내부) */
   mode:null, drafts:{}, saving:false, receiptKind:'입고', receiptDate:null, photoBusy:null,
-  settings:null, showDonePos:false
+  settings:null, showDonePos:false, upload:null
 };
 const RECEIPT_KINDS = ['입고', '재고조사', '재공급', '조정'];
 const REPLIER_KEY = 'bct_kit_replier_name';
@@ -553,8 +553,12 @@ async function loadSettings(){
     const models = await getJson('kit_model_settings?select=erp_code,model_name,lead_days&order=model_name.asc');
     const codes = models.map(m => '"' + m.erp_code + '"').join(',');
     const pos = codes ? await getJson('po_status?select=id,po_number,ordered_item,ordered_set,completed_set,asendia_nbd,erp_code_asendia&erp_code_asendia=in.(' + codes + ')&order=id.desc&limit=300') : [];
-    const lots = await getJson('kit_lots?select=po_id,active,note');
-    state.settings = { models, pos, lots };
+    const [lots, items, bom] = await Promise.all([
+      getJson('kit_lots?select=po_id,active,note'),
+      getJson('kit_items?select=item_code,item_name,spec,category,discontinued,alt_item,note'),
+      getJson('kit_bom?select=erp_code,item_code,component,unit_qty,sort_no&order=erp_code.asc,sort_no.asc')
+    ]);
+    state.settings = { models, pos, lots, items, bom };
   }catch(e){ state.settings = { error: e.message }; }
   render();
 }
@@ -581,6 +585,206 @@ async function saveLeadDays(erp){
     await writeJson('PATCH', 'kit_model_settings?erp_code=eq.' + encodeURIComponent(erp), { lead_days: v });
     await loadAll(); await loadSettings(); showToast('조립·시험 기간을 저장했습니다.');
   }catch(e){ showToast('저장하지 못했습니다: ' + e.message); }
+}
+/* ---------- 모델 등록 (admin): 표준 CSV 업로드 ---------- */
+/* 열 순서는 자유, 머리글 이름으로 찾는다. 소요량 확인 엑셀의 머리글(규격명, Component, 단위 제작 소요량)도 받는다 */
+const UPLOAD_COLS = [
+  { key:'erp_code',     label:'ERP코드',  req:true,  alias:['erp코드','erp','erpcode','cmcode','componentcmcode'] },
+  { key:'model_name',   label:'모델명',   req:true,  alias:['모델명','모델','model','modelname'] },
+  { key:'item_code',    label:'품목코드', req:true,  alias:['품목코드','itemcode'] },
+  { key:'item_name',    label:'품목명',   req:false, alias:['품목명','itemname'] },
+  { key:'spec',         label:'규격',     req:false, alias:['규격','규격명','spec'] },
+  { key:'category',     label:'구분',     req:false, alias:['구분','category'] },
+  { key:'component',    label:'모듈',     req:false, alias:['모듈','component'] },
+  { key:'unit_qty',     label:'대당수량', req:true,  alias:['대당수량','대당','단위제작소요량','unitqty'] },
+  { key:'discontinued', label:'단종',     req:false, alias:['단종','discontinued'] },
+  { key:'alt_item',     label:'대체품',   req:false, alias:['대체품','altitem'] },
+  { key:'note',         label:'비고',     req:false, alias:['비고','note'] }
+];
+function normHead(h){ return String(h || '').replace(/^﻿/, '').replace(/[\s_*()\-]/g, '').toLowerCase(); }
+function csvCell(v){ const s = v === null || v === undefined ? '' : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function downloadCsv(name, rows){
+  /* BOM + CRLF: 한글 엑셀에서 바로 열리게 */
+  const text = '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type:'text/csv;charset=utf-8' }));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function downloadTemplate(){ downloadCsv('kit_model_upload_template.csv', [UPLOAD_COLS.map(c => c.label)]); }
+function downloadModelBom(){
+  const el = document.getElementById('bom_export'); const s = state.settings;
+  if(!el || !el.value || !s) return;
+  const m = s.models.find(x => x.erp_code === el.value);
+  const items = {}; s.items.forEach(i => { items[i.item_code] = i; });
+  const rows = s.bom.filter(b => b.erp_code === el.value).map(b => {
+    const i = items[b.item_code] || {};
+    return [b.erp_code, m ? m.model_name : '', b.item_code, i.item_name, i.spec, i.category, b.component, b.unit_qty, i.discontinued ? 'Y' : '', i.alt_item, i.note];
+  });
+  downloadCsv('kit_bom_' + el.value + '.csv', [UPLOAD_COLS.map(c => c.label)].concat(rows));
+}
+/* 따옴표·쉼표·줄바꿈이 든 칸까지 읽는 CSV 파서. 구분자는 쉼표(첫 줄에 쉼표가 없고 탭이 있으면 탭) */
+function parseCsv(text){
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/, 1)[0];
+  const sep = first.indexOf(',') < 0 && first.indexOf('\t') >= 0 ? '\t' : ',';
+  const rows = []; let row = [], cell = '', q = false;
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(q){
+      if(c === '"'){ if(text[i+1] === '"'){ cell += '"'; i++; } else q = false; }
+      else cell += c;
+    }else if(c === '"' && cell === '') q = true;
+    else if(c === sep){ row.push(cell); cell = ''; }
+    else if(c === '\n' || c === '\r'){
+      if(c === '\r' && text[i+1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    }else cell += c;
+  }
+  if(cell !== '' || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+/* 엑셀의 'CSV UTF-8'과 그냥 'CSV'(한글 윈도우 = EUC-KR) 둘 다 받는다 */
+function decodeCsv(buf){
+  try{ return new TextDecoder('utf-8', { fatal:true }).decode(buf); }
+  catch(e){ return new TextDecoder('euc-kr').decode(buf); }
+}
+function yes(v){ return /^(y|yes|o|1|true|예|단종)$/i.test(String(v || '').trim()); }
+function autoCategory(code){ return code.indexOf('AP') === 0 ? 'PCB ASSY' : code.indexOf('MP') === 0 ? '기구물' : '부품'; }
+function validateUpload(table, fileName){
+  const s = state.settings;
+  const out = { fileName, errors:[], warnings:[], models:[], rows:[], removeMissing:false };
+  const nonEmpty = table.filter(r => r.some(c => String(c).trim() !== ''));
+  if(!nonEmpty.length){ out.errors.push('파일이 비어 있습니다.'); return out; }
+  const head = nonEmpty[0].map(normHead); const idx = {};
+  UPLOAD_COLS.forEach(c => { const k = head.findIndex(h => c.alias.indexOf(h) >= 0); if(k >= 0) idx[c.key] = k; });
+  const missing = UPLOAD_COLS.filter(c => c.req && idx[c.key] === undefined).map(c => c.label);
+  if(missing.length){ out.errors.push('필수 열이 없습니다: ' + missing.join(', ') + '. 표준 템플릿의 머리글을 그대로 써 주세요.'); return out; }
+  const items = {}; s.items.forEach(i => { items[i.item_code] = i; });
+  const models = {}; s.models.forEach(m => { models[m.erp_code] = m; });
+  const oldBom = {}; s.bom.forEach(b => { oldBom[b.erp_code + '|' + b.item_code] = b; });
+  const byErp = {}; const seenItem = {};
+  const lineNo = new Map(); nonEmpty.forEach((r, i) => lineNo.set(r, table.indexOf(r) + 1));
+  nonEmpty.slice(1).forEach(r => {
+    const line = lineNo.get(r);
+    const get = k => idx[k] === undefined ? '' : String(r[idx[k]] === undefined ? '' : r[idx[k]]).trim();
+    const row = { line, erp_code:get('erp_code').toUpperCase(), model_name:get('model_name'), item_code:get('item_code').toUpperCase(),
+      item_name:get('item_name'), spec:get('spec'), category:get('category'), component:get('component'),
+      unit_qty_raw:get('unit_qty'), discontinued:yes(get('discontinued')), alt_item:get('alt_item'), note:get('note'), errs:[], tags:[] };
+    row.unit_qty = Number(row.unit_qty_raw.replace(/,/g, ''));
+    if(!/^[A-Z]{2,3}\d{4,7}$/.test(row.erp_code)) row.errs.push('ERP코드 형식 아님');
+    if(!row.model_name) row.errs.push('모델명 없음');
+    if(!/^[A-Z]{2}\d{5,7}$/.test(row.item_code)) row.errs.push('품목코드 형식 아님');
+    if(!(row.unit_qty > 0)) row.errs.push('대당수량은 0보다 큰 숫자');
+    if(row.category && CATEGORY_ORDER.indexOf(row.category) < 0){
+      const up = row.category.toUpperCase().replace(/\s/g, '');
+      if(up === 'PCB' || up === 'PCBASSY') row.category = 'PCB ASSY';
+      else row.errs.push('구분은 PCB ASSY / 부품 / 기구물');
+    }
+    const old = items[row.item_code];
+    if(old){
+      row.tags.push('기존 품목');
+      if(row.item_name && row.item_name !== old.item_name) row.tags.push('품목명 바뀜');
+      if(row.spec && row.spec !== (old.spec || '')) row.tags.push('규격 바뀜');
+    }else if(seenItem[row.item_code]){
+      row.tags.push('새 품목');
+    }else{
+      row.tags.push('새 품목');
+      if(!row.item_name) row.errs.push('새 품목은 품목명 필요');
+      if(!row.category) row.category = autoCategory(row.item_code);
+    }
+    if(!seenItem[row.item_code] && row.item_name) seenItem[row.item_code] = row;
+    const ob = oldBom[row.erp_code + '|' + row.item_code];
+    if(ob && Number(ob.unit_qty) !== row.unit_qty) row.tags.push('대당 ' + qty(ob.unit_qty) + '→' + qty(row.unit_qty));
+    const g = byErp[row.erp_code] || (byErp[row.erp_code] = { erp_code:row.erp_code, model_name:row.model_name, rows:[], codes:{} });
+    if(g.model_name !== row.model_name) row.errs.push('같은 ERP코드에 모델명이 다름(' + g.model_name + ')');
+    if(g.codes[row.item_code]) row.errs.push(g.codes[row.item_code] + '행과 품목코드 중복');
+    else g.codes[row.item_code] = line;
+    g.rows.push(row); out.rows.push(row);
+    row.errs.forEach(e => out.errors.push(line + '행 ' + (row.item_code || '') + ': ' + e));
+  });
+  if(!out.rows.length) out.errors.push('머리글 아래에 품목 행이 없습니다.');
+  out.models = Object.values(byErp).filter(g => /^[A-Z]{2,3}\d{4,7}$/.test(g.erp_code)).map(g => {
+    const existing = models[g.erp_code];
+    const missingOld = s.bom.filter(b => b.erp_code === g.erp_code && !g.codes[b.item_code]).map(b => b.item_code);
+    return { erp_code:g.erp_code, model_name:g.model_name, existing:!!existing, oldName: existing ? existing.model_name : null,
+      count:g.rows.length, newItems:g.rows.filter(r => r.tags[0] === '새 품목').length, missingOld, rows:g.rows };
+  });
+  return out;
+}
+async function readUploadFile(input){
+  const f = input.files && input.files[0];
+  if(!f) return;
+  if(!/\.(csv|txt)$/i.test(f.name)){ showToast('CSV 파일을 골라 주세요. 엑셀은 \'다른 이름으로 저장 → CSV UTF-8\'로 저장하면 됩니다.'); input.value = ''; return; }
+  if(f.size > 2 * 1024 * 1024){ showToast('파일이 너무 큽니다(2MB 이하).'); input.value = ''; return; }
+  try{
+    if(!state.settings || !state.settings.items) await loadSettings();
+    const text = decodeCsv(await f.arrayBuffer());
+    state.upload = validateUpload(parseCsv(text), f.name);
+  }catch(e){ state.upload = { fileName:f.name, errors:['파일을 읽지 못했습니다: ' + e.message], warnings:[], models:[], rows:[] }; }
+  input.value = '';
+  render();
+}
+function clearUpload(){ state.upload = null; render(); }
+async function registerUpload(){
+  const u = state.upload;
+  if(!u || u.errors.length || !u.models.length || state.saving) return;
+  const removing = u.removeMissing ? u.models.reduce((n, m) => n + m.missingOld.length, 0) : 0;
+  const msg = u.models.map(m => (m.existing ? '기존 ' : '신규 ') + m.model_name + '(' + m.erp_code + ') ' + m.count + '품목').join('\n') +
+    (removing ? '\n\nCSV에 없는 기존 BOM ' + removing + '행을 지웁니다. 그 품목은 현황 표에서 빠집니다(입고 기록은 남음).' : '') + '\n\n등록할까요?';
+  if(!confirm(msg)) return;
+  const payload = { remove_missing: !!u.removeMissing, models: u.models.map(m => ({ erp_code:m.erp_code, model_name:m.model_name,
+    rows: m.rows.map(r => ({ item_code:r.item_code, item_name:r.item_name, spec:r.spec, category:r.category, component:r.component,
+      unit_qty:r.unit_qty, discontinued:r.discontinued, alt_item:r.alt_item, note:r.note })) })) };
+  state.saving = true; render();
+  try{
+    const res = await fetch(REST + 'rpc/kit_register_model', { method:'POST', headers: headers(), body: JSON.stringify({ p: payload }) });
+    const text = await res.text();
+    if(!res.ok){
+      let m = text; try{ m = JSON.parse(text).message || text; }catch(e){}
+      throw new Error(res.status === 403 ? '이 계정에는 권한이 없습니다.' : m);
+    }
+    const r = JSON.parse(text);
+    state.upload = null; state.saving = false;
+    await loadAll(); await loadSettings();
+    showToast('등록했습니다: 모델 ' + r.models + '개(신규 ' + r.new_models + ') · 새 품목 ' + r.new_items + ' · BOM ' + r.bom_rows + '행' + (r.removed_bom ? ' · 삭제 ' + r.removed_bom + '행' : ''));
+  }catch(e){ state.saving = false; render(); showToast('등록하지 못했습니다(아무것도 바뀌지 않음): ' + e.message); }
+}
+function renderUpload(){
+  const s = state.settings; const u = state.upload;
+  const head = '<h3 style="margin-top:22px">모델 등록 (CSV 업로드)</h3>' +
+    '<p class="sec-note">새 모델의 사급 품목과 대당 수량을 표준 CSV로 올리면 모델·품목·BOM이 한 번에 등록됩니다. 이미 있는 모델을 올리면 대당 수량·모듈을 고칩니다. ' +
+    '등록 후 그 ERP 코드로 생산진행현황(Order Book)에 PO가 들어오면 위 \'새 차수 선택\'에 나옵니다.</p>' +
+    '<div class="toolbar">' +
+      '<button class="btn btn-ghost" onclick="downloadTemplate()">표준 템플릿 내려받기</button>' +
+      '<select class="select" id="bom_export"><option value="">등록된 모델 BOM 내려받기 (예시·수정용)</option>' +
+        s.models.map(m => '<option value="' + esc(m.erp_code) + '">' + esc(m.model_name) + ' · ' + esc(m.erp_code) + '</option>').join('') + '</select>' +
+      '<button class="btn btn-ghost" onclick="downloadModelBom()">내려받기</button>' +
+      '<label class="btn btn-primary">CSV 올리기<input type="file" accept=".csv,.txt,text/csv" style="display:none" onchange="readUploadFile(this)"></label>' +
+    '</div>' +
+    '<p class="sec-note" style="margin-top:6px">열: <b>ERP코드*, 모델명*, 품목코드*, 대당수량*</b>, 품목명(새 품목은 필수), 규격, 구분(PCB ASSY/부품/기구물, 비우면 코드로 판단: AP→PCB ASSY, MP→기구물), 모듈, 단종(Y), 대체품, 비고. ' +
+    '한 파일에 여러 모델을 넣어도 됩니다. 행 순서가 화면 표시 순서가 됩니다. 기존 품목의 빈 칸은 기존 값을 그대로 둡니다.</p>';
+  if(!u) return head;
+  const errs = u.errors.length
+    ? '<p class="sec-note"><b class="st-risk">오류 ' + u.errors.length + '건</b> — 고친 뒤 다시 올려 주세요. 오류가 있으면 등록하지 않습니다.</p><ul class="sec-note" style="margin:4px 0 0 18px">' +
+        u.errors.slice(0, 30).map(e => '<li>' + esc(e) + '</li>').join('') + (u.errors.length > 30 ? '<li>외 ' + (u.errors.length - 30) + '건</li>' : '') + '</ul>'
+    : '<p class="sec-note"><b class="st-ok">오류 없음</b> — 내용을 확인하고 등록하세요.</p>';
+  const modelRows = u.models.map(m => '<tr><td class="nowrap"><b>' + esc(m.model_name) + '</b><span class="sub mono">' + esc(m.erp_code) + '</span></td>' +
+    '<td>' + (m.existing ? '기존 모델' + (m.oldName !== m.model_name ? ' <span class="st st-wait">이름 바뀜: ' + esc(m.oldName) + '</span>' : '') : '<span class="st st-ok">신규 모델</span>') + '</td>' +
+    '<td class="r num">' + m.count + '</td><td class="r num">' + m.newItems + '</td>' +
+    '<td class="r num">' + (m.missingOld.length ? '<span class="st st-wait">' + m.missingOld.length + '</span>' : '—') + '</td></tr>').join('');
+  const anyMissing = u.models.some(m => m.missingOld.length);
+  const rows = u.rows.map(r => '<tr><td class="r num">' + r.line + '</td><td class="mono nowrap">' + esc(r.erp_code) + '</td><td class="mono nowrap">' + esc(r.item_code) + '</td>' +
+    '<td>' + esc(itemLabel(r.item_name)) + '</td><td class="mono">' + esc(r.spec) + '</td><td>' + esc(r.category) + '</td><td>' + esc(r.component) + '</td>' +
+    '<td class="r num">' + esc(r.unit_qty_raw) + '</td>' +
+    '<td>' + (r.errs.length ? '<span class="st st-risk">' + esc(r.errs.join(', ')) + '</span>' : esc(r.tags.join(' · ')) + (r.discontinued ? ' · <span class="st st-risk">단종</span>' : '')) + '</td></tr>').join('');
+  return head +
+    '<h3 style="margin-top:14px">미리보기 · ' + esc(u.fileName) + '</h3>' + errs +
+    (u.models.length ? '<div class="table-wrap" style="margin-top:8px"><table class="t"><thead><tr><th>모델</th><th>구분</th><th class="r">품목</th><th class="r">새 품목</th><th class="r">CSV에 없는 기존 BOM</th></tr></thead><tbody>' + modelRows + '</tbody></table></div>' : '') +
+    (anyMissing ? '<label class="chk"><input type="checkbox" ' + (u.removeMissing ? 'checked' : '') + ' onchange="state.upload.removeMissing=this.checked"> CSV에 없는 기존 BOM 품목 지우기 (끄면 그대로 둠)</label>' : '') +
+    (u.rows.length ? '<div class="table-wrap" style="margin-top:8px;max-height:420px;overflow:auto"><table class="t"><thead><tr><th class="r">행</th><th>ERP</th><th>품목코드</th><th>품목명</th><th>규격</th><th>구분</th><th>모듈</th><th class="r">대당</th><th>확인</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '') +
+    '<div class="toolbar" style="margin-top:10px"><button class="btn btn-primary" ' + (u.errors.length || !u.models.length || state.saving ? 'disabled' : '') + ' onclick="registerUpload()">' + (state.saving ? '등록 중…' : '등록') + '</button>' +
+      '<button class="btn btn-ghost" onclick="clearUpload()">취소</button></div>';
 }
 document.addEventListener('keydown', e => { if(e.key === 'Escape'){ if(state.lightbox) closeLightbox(); else if(state.modalItem) closeItem(); } });
 
@@ -761,8 +965,8 @@ function renderSettings(){
       '<label class="chk"><input type="checkbox" ' + (state.showDonePos ? 'checked' : '') + ' onchange="state.showDonePos=this.checked;render()"> 완료된 PO도 보기</label>' +
       (candidates.length ? '' : '<p class="sec-note" style="margin-top:6px">올릴 수 있는 ' + (state.showDonePos ? '' : '진행 중 ') + 'PO가 없습니다.</p>') + '</div>' +
     '<div><h3>모델별 조립·시험 기간</h3><div class="table-wrap"><table class="t"><thead><tr><th>모델</th><th class="r">기간</th><th></th></tr></thead><tbody>' + models + '</tbody></table></div>' +
-      '<p class="sec-note" style="margin-top:8px">공급 예정일 + 이 기간이 납기를 넘으면 \'납기 위험\'으로 표시합니다.</p></div>' +
-  '</div>';
+      '<p class="sec-note" style="margin-top:8px">공급 예정일 + 이 기간이 납기를 넘으면 \'납기 위험\'으로 표시합니다. 새 모델은 30일로 등록됩니다.</p></div>' +
+  '</div>' + renderUpload();
 }
 
 function renderModal(){

@@ -408,7 +408,7 @@
       <div class="section-head">
         <div>
           <h2 data-i18n="ws.title">워크스페이스</h2>
-          <p data-i18n="ws.sub">검사성적서 작성 · 케이블 출하검사(내부)와 고객 공유(HS HiTek 조회)로 구성됩니다.</p>
+          <p data-i18n="ws.sub">검사성적서 · 케이블 출하검사 · LED Heater PQC · 조립 SOP(내부)와 고객 공유(HS HiTek 조회)로 구성됩니다.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Filter">
           <button class="tab active" type="button" data-filter="all" data-i18n="tab.all">전체</button>
@@ -459,6 +459,51 @@
             <div class="card-foot">
               <span class="file">bct_hshitek_cable.html</span>
               <a class="btn btn-primary" href="bct_hshitek_cable.html"><span data-i18n="btn.open">열기</span><span class="arr" aria-hidden="true">→</span></a>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-top">
+              <div class="card-ic">
+                <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="4"/><path d="M16 5v4M16 23v4M5 16h4M23 16h4"/><path class="ac" d="M21 25.5l2 2 4-4.5"/></svg>
+              </div>
+              <span class="status live">Live</span>
+            </div>
+            <div class="idx">04 · PQC</div>
+            <h3 data-i18n="c4.title">PQC 검사성적서 · LED Heater</h3>
+            <p data-i18n="c4.desc">히터 모듈 1대마다 조립 공정 검사를 SOP 순서대로 기록합니다. 채널별 결선 · 도통 기록과 사진 증빙, 서명 · 승인까지 한 장에 남습니다.</p>
+            <div class="meta">
+              <span class="chip model">PRIME M2 · BETA</span>
+              <span class="chip" data-i18n="c4.m1">CH1~12 기록</span>
+              <span class="chip" data-i18n="c4.m2">PDF 출력</span>
+            </div>
+            <div class="card-foot">
+              <span class="file">bct_hshitek_pqc.html</span>
+              <a class="btn btn-primary" href="bct_hshitek_pqc.html"><span data-i18n="btn.open">열기</span><span class="arr" aria-hidden="true">→</span></a>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-top">
+              <div class="card-ic">
+                <svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="17" rx="2"/><path d="M12 27h8M16 23v4"/><path d="M8 11h7M8 15h5"/><path class="ac" d="M18 10h6v8h-6z"/></svg>
+              </div>
+              <span class="status live">Live</span>
+            </div>
+            <div class="idx">05 · SOP</div>
+            <h3 data-i18n="c5.title">LED Heater 조립 SOP (태블릿)</h3>
+            <p data-i18n="c5.desc">HS하이테크 조립 SOP를 11인치 태블릿에서 넘겨 보는 웹판입니다. 공정 흐름 · 사진 확대 · 검토 메모를 담았고, 한국어 · 영어 · 베트남어로 볼 수 있습니다.</p>
+            <div class="meta">
+              <span class="chip model">PRIME REV01 · BETA REV03</span>
+              <span class="chip" data-i18n="c5.m1">KO · EN · VI</span>
+              <span class="chip" data-i18n="c5.m2">현장용</span>
+            </div>
+            <div class="card-foot">
+              <span class="file">l3_*_assembly_sop_*.html</span>
+              <span style="display:flex;gap:8px">
+                <a class="btn btn-primary" href="l3_prime_m2_heater_assembly_sop_rev01.html">PRIME<span class="arr" aria-hidden="true">→</span></a>
+                <a class="btn btn-primary" href="l3_beta_brazing_heater_assembly_sop_rev03.html">BETA<span class="arr" aria-hidden="true">→</span></a>
+              </span>
             </div>
           </div>
 
@@ -570,7 +615,7 @@ var translations = {
     'hero.cta':'워크스페이스 열기','hero.cta2':'진행 흐름 보기',
     'stat.model':'대상 모델','stat.module':'운영 모듈','stat.view':'내부 · 고객 화면',
     'demo.r1':'외관 · 라벨 · S/N','demo.r2':'전기 · 기능 시험','demo.r3':'고객 공유','demo.r3s':'승인 후',
-    'ws.title':'워크스페이스','ws.sub':'검사성적서 작성 · 케이블 출하검사(내부)와 고객 공유(HS HiTek 조회)로 구성됩니다.',
+    'ws.title':'워크스페이스','ws.sub':'검사성적서 · 케이블 출하검사 · LED Heater PQC · 조립 SOP(내부)와 고객 공유(HS HiTek 조회)로 구성됩니다.',
     'tab.all':'전체','tab.internal':'내부용','tab.customer':'고객 공유',
     'grp.internal':'내부용','grp.internalS':'BCT 로그인','grp.customer':'고객 공유','grp.customerS':'HS HiTek · 읽기 전용',
     'st.soon':'준비 중','btn.soon':'준비 중','btn.open':'열기',
@@ -580,6 +625,11 @@ var translations = {
     'c2.m1':'HS HiTek','c2.m2':'읽기 전용',
     'c3.title':'케이블 출하검사성적서','c3.desc':'1차(제조) · 2차(품질) 두 단계로 케이블마다 5개 항목을 판정합니다. 검사 화면에서 최신 Rev 도면을 바로 엽니다.',
     'c3.m1':'1차 · 2차 검사','c3.m2':'도면 뷰어',
+    'st.setup':'DB 설정 대기',
+    'c4.title':'PQC 검사성적서 · LED Heater','c4.desc':'히터 모듈 1대마다 조립 공정 검사를 SOP 순서대로 기록합니다. 채널별 결선 · 도통 기록과 사진 증빙, 서명 · 승인까지 한 장에 남습니다.',
+    'c4.m1':'CH1~12 기록','c4.m2':'PDF 출력',
+    'c5.title':'LED Heater 조립 SOP (태블릿)','c5.desc':'HS하이테크 조립 SOP를 11인치 태블릿에서 넘겨 보는 웹판입니다. 공정 흐름 · 사진 확대 · 검토 메모를 담았고, 한국어 · 영어 · 베트남어로 볼 수 있습니다.',
+    'c5.m1':'KO · EN · VI','c5.m2':'현장용',
     'pl.title':'다음 단계 모듈','pl.desc':'성적서 모듈이 안정되면 순서대로 추가합니다.',
     'pl.1':'PO 관리','pl.2':'생산 진행 · 부적합','pl.3':'도면 관리',
     'md.title':'대상 모델','md.sub':'1차 적용 모델은 L3 PRIME CONTROLLER 한 종입니다. 항목마다 사진을 증빙으로 붙이고, 판정 기준은 HS HiTek 확인 후 개정합니다.',
@@ -605,7 +655,7 @@ var translations = {
     'hero.cta':'Open workspace','hero.cta2':'See the workflow',
     'stat.model':'model in scope','stat.module':'modules','stat.view':'internal + customer views',
     'demo.r1':'Visual · label · S/N','demo.r2':'Electrical · functional test','demo.r3':'Customer sharing','demo.r3s':'after approval',
-    'ws.title':'Workspace','ws.sub':'Report authoring and cable inspection (internal), plus report sharing (HS HiTek view).',
+    'ws.title':'Workspace','ws.sub':'Report authoring, cable inspection, LED heater PQC and assembly SOPs (internal), plus report sharing (HS HiTek view).',
     'tab.all':'All','tab.internal':'Internal','tab.customer':'Customer',
     'grp.internal':'Internal','grp.internalS':'BCT sign-in','grp.customer':'Customer sharing','grp.customerS':'HS HiTek · read-only',
     'st.soon':'Soon','btn.soon':'Soon','btn.open':'Open',
@@ -615,6 +665,11 @@ var translations = {
     'c2.m1':'HS HiTek','c2.m2':'Read-only',
     'c3.title':'Cable inspection report','c3.desc':'Two stages, production then quality, judge 5 items on every cable. The latest-rev drawing opens right in the inspection screen.',
     'c3.m1':'1st · 2nd inspection','c3.m2':'Drawing viewer',
+    'st.setup':'DB setup pending',
+    'c4.title':'PQC report · LED heater','c4.desc':'One report per heater module, recording in-process checks in SOP order, with per-channel wiring and continuity records, photo evidence, signature and approval.',
+    'c4.m1':'CH1–12 records','c4.m2':'PDF export',
+    'c5.title':'LED heater assembly SOP (tablet)','c5.desc':'Web edition of the HS HiTek assembly SOPs for an 11-inch tablet, with process flow, photo zoom and review notes, in Korean, English and Vietnamese.',
+    'c5.m1':'KO · EN · VI','c5.m2':'Shop floor',
     'pl.title':'Next modules','pl.desc':'Added in order once the report modules are stable.',
     'pl.1':'PO management','pl.2':'Production · nonconformance','pl.3':'Drawing control',
     'md.title':'Model in scope','md.sub':'Phase one covers a single model, the L3 PRIME CONTROLLER. Every item carries photo evidence; criteria will be revised after HS HiTek review.',

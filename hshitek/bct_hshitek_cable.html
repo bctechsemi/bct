@@ -150,6 +150,11 @@
   .field label{ font-size:13px; color:var(--graphite); }
   .field input, .field select, .field textarea{ height:42px; border:1px solid var(--hairline-strong); border-radius:var(--r-md); padding:0 12px; background:var(--paper); width:100%; }
   .field textarea{ height:auto; min-height:72px; padding:10px 12px; resize:vertical; }
+  .idbox{ position:relative; }
+  .idbox input{ padding-right:112px !important; }
+  .idbox .idsfx{ position:absolute; right:12px; top:50%; transform:translateY(-50%); font-family:'JetBrains Mono', ui-monospace, monospace; font-size:13px; color:var(--graphite); pointer-events:none; }
+  .idbox.full input{ padding-right:12px !important; }
+  .idbox.full .idsfx{ display:none; }
   .field input:focus, .field textarea:focus{ border-color:var(--primary); outline:none; }
   .field input[readonly], .field textarea[readonly]{ background:var(--cloud); color:var(--charcoal); }
   .err{ color:var(--ng); font-size:14px; min-height:20px; margin:4px 0 8px; }
@@ -865,9 +870,13 @@ async function afterLogin(){
   S.mode = 'bct'; setUserBar();
   go(location.hash || '#list');
 }
+/* 로그인 아이디: '@'가 없으면 @bct1.co.kr 를 붙인다 */
+var BCT_DOMAIN = '@bct1.co.kr';
+function idSfx(i){ i.parentNode.classList.toggle('full', i.value.indexOf('@') >= 0); }
+function loginEmail(v){ v = String(v || '').trim(); return v && v.indexOf('@') < 0 ? v + BCT_DOMAIN : v; }
 async function doLogin(ev){
   ev.preventDefault();
-  var em = document.getElementById('lgEmail').value.trim(), pw = document.getElementById('lgPw').value;
+  var em = loginEmail(document.getElementById('lgEmail').value), pw = document.getElementById('lgPw').value;
   var err = document.getElementById('lgErr'); err.textContent = '';
   busy(true);
   try{ S.session = await authToken({ email:em, password:pw }, 'password'); saveSession(S.session); await afterLogin(); }
@@ -944,7 +953,7 @@ function loginHTML(){
     '<div class="login-tabs"><button class="tab' + (bct ? ' active' : '') + '" type="button" onclick="S.loginTab=\'bct\';render()">BCT 계정</button>' +
     '<button class="tab' + (!bct ? ' active' : '') + '" type="button" onclick="S.loginTab=\'sup\';render()">협력사 (씨엘테크)</button></div>';
   if(bct){
-    h += '<form onsubmit="doLogin(event)"><div class="field"><label for="lgEmail">이메일</label><input id="lgEmail" type="email" autocomplete="username" required></div>' +
+    h += '<form onsubmit="doLogin(event)"><div class="field"><label for="lgEmail">아이디</label><div class="idbox"><input id="lgEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required oninput="idSfx(this)" onchange="idSfx(this)"><span class="idsfx">@bct1.co.kr</span></div></div>' +
       '<div class="field"><label for="lgPw">비밀번호</label><input id="lgPw" type="password" autocomplete="current-password" required></div>' +
       '<div class="err" id="lgErr"></div><button class="btn btn-primary" style="width:100%" type="submit">로그인</button></form>';
   }else{

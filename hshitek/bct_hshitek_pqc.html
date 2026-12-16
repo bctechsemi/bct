@@ -157,6 +157,11 @@
   .field label{ font-size:13px; color:var(--graphite); }
   .field input, .field select, .field textarea{ height:42px; border:1px solid var(--hairline-strong); border-radius:var(--r-md); padding:0 12px; background:var(--paper); width:100%; }
   .field textarea{ height:auto; min-height:72px; padding:10px 12px; resize:vertical; }
+  .idbox{ position:relative; }
+  .idbox input{ padding-right:112px !important; }
+  .idbox .idsfx{ position:absolute; right:12px; top:50%; transform:translateY(-50%); font-family:'JetBrains Mono', ui-monospace, monospace; font-size:13px; color:var(--graphite); pointer-events:none; }
+  .idbox.full input{ padding-right:12px !important; }
+  .idbox.full .idsfx{ display:none; }
   .field input:focus, .field textarea:focus{ border-color:var(--primary); outline:none; }
   .field input[readonly], .field textarea[readonly]{ background:var(--cloud); color:var(--charcoal); }
   .err{ color:var(--ng); font-size:14px; min-height:20px; margin:4px 0 8px; }
@@ -425,7 +430,7 @@ var T = {
   ko: {
     util:'BCT × HS HiTek · PQC 검사성적서 · LED Heater Module (내부용)', toHub:'← OPS Hub',
     navList:'성적서 목록', navSpec:'검사 기준', navShare:'고객 공유', logout:'로그아웃',
-    loginT:'BCT 로그인', loginP:'검사성적서 작성은 BCT 내부 계정으로만 할 수 있습니다.', email:'이메일', password:'비밀번호', signIn:'로그인',
+    loginT:'BCT 로그인', loginP:'검사성적서 작성은 BCT 내부 계정으로만 할 수 있습니다.', email:'아이디', password:'비밀번호', signIn:'로그인',
     forbidT:'접근 권한 없음', forbidP:'이 화면은 BCT 내부용입니다.', toCustomer:'OPS Hub로',
     listEy:'04 · PQC · L3 LED HEATER MODULE', listT:'PQC 검사성적서', listP:'히터 모듈 1대마다 조립 공정 검사 결과를 SOP 순서대로 기록합니다. 채널별 결선 · 도통 기록과 사진 증빙이 함께 남습니다.',
     allModels:'전체 모델', newPrime:'PRIME M2 새 성적서', newBeta:'BETA 새 성적서', cModel:'모델', fModel:'모델', fAsm:'조립 작업자', fTool:'토크 드라이버 (관리번호 · 교정일)', toolPh:'예: TD-01 · 2026-11 교정', openSop:'SOP 열기', gAll:'전체 OK', gClear:'지우기', gHint:'칸을 누를 때마다 OK → NG → 빈칸', chT:'채널별 기록', proc:'공정',
@@ -461,7 +466,7 @@ var T = {
   en: {
     util:'BCT × HS HiTek · PQC report · LED heater module (internal)', toHub:'← OPS Hub',
     navList:'Reports', navSpec:'Inspection spec', navShare:'Customer sharing', logout:'Sign out',
-    loginT:'BCT sign-in', loginP:'Inspection reports can only be written with a BCT internal account.', email:'Email', password:'Password', signIn:'Sign in',
+    loginT:'BCT sign-in', loginP:'Inspection reports can only be written with a BCT internal account.', email:'ID', password:'Password', signIn:'Sign in',
     forbidT:'Access restricted', forbidP:'This page is for BCT staff only.', toCustomer:'Back to OPS Hub',
     listEy:'04 · PQC · L3 LED HEATER MODULE', listT:'PQC reports', listP:'One report per heater module, recording in-process checks in SOP order with per-channel wiring and continuity records and photo evidence.',
     allModels:'All models', newPrime:'New PRIME M2 report', newBeta:'New BETA report', cModel:'Model', fModel:'Model', fAsm:'Assembler', fTool:'Torque driver (ID · calibration)', toolPh:'e.g. TD-01 · calibrated 2026-11', openSop:'Open SOP', gAll:'All OK', gClear:'Clear', gHint:'Tap a cell to cycle OK → NG → blank', chT:'Channel records', proc:'Process',
@@ -830,9 +835,13 @@ async function afterLogin(){
   if(S.profile.role !== 'admin' && S.profile.role !== 'engineer'){ S.view = 'forbidden'; render(); return; }
   go(location.hash || '#list');
 }
+/* 로그인 아이디: '@'가 없으면 @bct1.co.kr 를 붙인다 */
+var BCT_DOMAIN = '@bct1.co.kr';
+function idSfx(i){ i.parentNode.classList.toggle('full', i.value.indexOf('@') >= 0); }
+function loginEmail(v){ v = String(v || '').trim(); return v && v.indexOf('@') < 0 ? v + BCT_DOMAIN : v; }
 async function doLogin(ev){
   ev.preventDefault();
-  var em = document.getElementById('lgEmail').value.trim(), pw = document.getElementById('lgPw').value;
+  var em = loginEmail(document.getElementById('lgEmail').value), pw = document.getElementById('lgPw').value;
   var err = document.getElementById('lgErr'); err.textContent = '';
   busy(true);
   try{ S.session = await authToken({ email:em, password:pw }, 'password'); saveSession(S.session); await afterLogin(); }
@@ -856,7 +865,9 @@ function go(hash){
   if(location.hash !== hash) history.replaceState(null, '', hash);
   var m = hash.match(/^#r\/(.+)$/);
   var nm = hash.match(/^#new\/(prime|beta)$/);
+  var lm = hash.match(/^#list\/(prime|beta)$/);
   if(nm) return openNew(nm[1]);
+  if(lm) S.mfilter = lm[1];
   if(m) return openReport(m[1]);
   if(hash === '#spec'){ S.view = 'spec'; render(); return loadSpec(true); }
   S.view = 'list'; render(); loadList();
@@ -887,7 +898,7 @@ function render(){
 function loginHTML(){
   return '<div class="login"><form class="card" onsubmit="doLogin(event)">' +
     '<div class="eyebrow">BCT × HS HITEK</div><h1>' + t('loginT') + '</h1><p>' + t('loginP') + '</p>' +
-    '<div class="field"><label for="lgEmail">' + t('email') + '</label><input id="lgEmail" type="email" autocomplete="username" required></div>' +
+    '<div class="field"><label for="lgEmail">' + t('email') + '</label><div class="idbox"><input id="lgEmail" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required oninput="idSfx(this)" onchange="idSfx(this)"><span class="idsfx">@bct1.co.kr</span></div></div>' +
     '<div class="field"><label for="lgPw">' + t('password') + '</label><input id="lgPw" type="password" autocomplete="current-password" required></div>' +
     '<div class="err" id="lgErr"></div>' +
     '<button class="btn btn-primary" style="width:100%" type="submit">' + t('signIn') + '</button></form></div>';

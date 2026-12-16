@@ -243,6 +243,13 @@
   .chip{ white-space:nowrap; font-size:14px; padding:4px 10px; border-radius:var(--r-xs); background:var(--cloud); color:var(--ink); border:1px solid var(--hairline); line-height:1.3; }
   .chip.model{ font-family:var(--font-mono); font-size:12px; font-weight:600; letter-spacing:.04em; background:var(--primary-soft); border-color:transparent; color:var(--ink); }
   :root[data-theme="dark"] .chip.model{ color:#e6eeff; }
+  .mlinks{ margin-top:auto; border-top:1px solid var(--hairline); }
+  .mlink{ display:flex; align-items:center; gap:12px; min-height:58px; padding:10px 4px; border-bottom:1px solid var(--hairline); color:var(--ink); text-decoration:none; transition:background .15s; }
+  .mlink:hover{ background:var(--cloud); }
+  .mlink .ml-b{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
+  .mlink .chip.model{ display:inline-block; }   /* .model(모델 밴드 grid)과 이름이 겹쳐 명시 */
+  .mlink .ml-t{ font-size:15px; line-height:1.3; color:var(--charcoal); }
+  .mlink .arr{ flex:none; color:var(--primary); font-weight:700; }
   .card-foot{ margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:20px; border-top:1px solid var(--hairline); }
   .card-foot .file{ font-family:var(--font-mono); font-size:12px; color:var(--graphite); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
   .card-foot .btn{ flex:0 0 auto; height:40px; padding:0 16px; }
@@ -342,8 +349,8 @@
         <a class="btn btn-outline-ink" href="#flow" data-i18n="hero.cta2">진행 흐름 보기</a>
       </div>
       <div class="stats">
-        <div class="stat"><div class="n">1</div><div class="l" data-i18n="stat.model">대상 모델</div></div>
-        <div class="stat"><div class="n">2</div><div class="l" data-i18n="stat.module">운영 모듈</div></div>
+        <div class="stat"><div class="n">4</div><div class="l" data-i18n="stat.model">대상 모델</div></div>
+        <div class="stat"><div class="n">3</div><div class="l" data-i18n="stat.module">운영 모듈</div></div>
         <div class="stat"><div class="n">2</div><div class="l" data-i18n="stat.view">내부 · 고객 화면</div></div>
       </div>
     </div>
@@ -408,7 +415,7 @@
       <div class="section-head">
         <div>
           <h2 data-i18n="ws.title">워크스페이스</h2>
-          <p data-i18n="ws.sub">검사성적서 · 케이블 출하검사 · LED Heater PQC · 조립 SOP(내부)와 고객 공유(HS HiTek 조회)로 구성됩니다.</p>
+          <p data-i18n="ws.sub">생산 관리(조립 SOP) · 검사성적서(내부)와 고객 공유(HS HiTek 조회)로 구성됩니다. 모델을 골라 엽니다.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Filter">
           <button class="tab active" type="button" data-filter="all" data-i18n="tab.all">전체</button>
@@ -423,87 +430,42 @@
           <div class="card">
             <div class="card-top">
               <div class="card-ic">
-                <svg viewBox="0 0 32 32"><path d="M8 4h11l6 6v18H8z"/><path d="M19 4v6h6"/><path d="M12 16h9M12 20h9M12 24h5"/><path class="ac" d="M21 22.5l2 2 4-4.5"/></svg>
-              </div>
-              <span class="status live">Live</span>
-            </div>
-            <div class="idx">01 · QUALITY</div>
-            <h3 data-i18n="c1.title">검사성적서 작성</h3>
-            <p data-i18n="c1.desc">출하 검사 결과를 입력하면 규격 대비 합격/불합격을 판정하고, A4 성적서를 만들어 승인합니다.</p>
-            <div class="meta">
-              <span class="chip model">L3 PRIME CONTROLLER</span>
-              <span class="chip" data-i18n="c1.m1">품질팀</span>
-              <span class="chip" data-i18n="c1.m2">PDF 출력</span>
-            </div>
-            <div class="card-foot">
-              <span class="file">bct_hshitek_inspection.html</span>
-              <a class="btn btn-primary" href="bct_hshitek_inspection.html"><span data-i18n="btn.open">열기</span><span class="arr" aria-hidden="true">→</span></a>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-top">
-              <div class="card-ic">
-                <svg viewBox="0 0 32 32"><path d="M4 10h5v4H4zM23 18h5v4h-5z"/><path d="M9 12h5c4 0 4 8 9 8"/><path class="ac" d="M13 25.5l2 2 4-4.5"/></svg>
-              </div>
-              <span class="status live">Live</span>
-            </div>
-            <div class="idx">02 · QUALITY</div>
-            <h3 data-i18n="c3.title">케이블 출하검사성적서</h3>
-            <p data-i18n="c3.desc">1차(제조) · 2차(품질) 두 단계로 케이블마다 5개 항목을 판정합니다. 검사 화면에서 최신 Rev 도면을 바로 엽니다.</p>
-            <div class="meta">
-              <span class="chip model">L3 PRIME CABLE</span>
-              <span class="chip" data-i18n="c3.m1">1차 · 2차 검사</span>
-              <span class="chip" data-i18n="c3.m2">도면 뷰어</span>
-            </div>
-            <div class="card-foot">
-              <span class="file">bct_hshitek_cable.html</span>
-              <a class="btn btn-primary" href="bct_hshitek_cable.html"><span data-i18n="btn.open">열기</span><span class="arr" aria-hidden="true">→</span></a>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-top">
-              <div class="card-ic">
-                <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="4"/><path d="M16 5v4M16 23v4M5 16h4M23 16h4"/><path class="ac" d="M21 25.5l2 2 4-4.5"/></svg>
-              </div>
-              <span class="status live">Live</span>
-            </div>
-            <div class="idx">04 · PQC</div>
-            <h3 data-i18n="c4.title">PQC 검사성적서 · LED Heater</h3>
-            <p data-i18n="c4.desc">히터 모듈 1대마다 조립 공정 검사를 SOP 순서대로 기록합니다. 채널별 결선 · 도통 기록과 사진 증빙, 서명 · 승인까지 한 장에 남습니다.</p>
-            <div class="meta">
-              <span class="chip model">PRIME M2 · BETA</span>
-              <span class="chip" data-i18n="c4.m1">CH1~12 기록</span>
-              <span class="chip" data-i18n="c4.m2">PDF 출력</span>
-            </div>
-            <div class="card-foot">
-              <span class="file">bct_hshitek_pqc.html</span>
-              <a class="btn btn-primary" href="bct_hshitek_pqc.html"><span data-i18n="btn.open">열기</span><span class="arr" aria-hidden="true">→</span></a>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-top">
-              <div class="card-ic">
                 <svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="17" rx="2"/><path d="M12 27h8M16 23v4"/><path d="M8 11h7M8 15h5"/><path class="ac" d="M18 10h6v8h-6z"/></svg>
               </div>
               <span class="status live">Live</span>
             </div>
-            <div class="idx">05 · SOP</div>
-            <h3 data-i18n="c5.title">LED Heater 조립 SOP (태블릿)</h3>
-            <p data-i18n="c5.desc">HS하이테크 조립 SOP를 11인치 태블릿에서 넘겨 보는 웹판입니다. 공정 흐름 · 사진 확대 · 검토 메모를 담았고, 한국어 · 영어 · 베트남어로 볼 수 있습니다.</p>
+            <div class="idx">01 · PRODUCTION MANAGEMENT</div>
+            <h3 data-i18n="pm.title">생산 관리</h3>
+            <p data-i18n="pm.desc">모델별 조립 SOP를 11인치 태블릿에서 넘겨 봅니다. 공정 흐름 · 사진 확대를 담았고 한국어 · 영어 · 베트남어로 볼 수 있습니다.</p>
             <div class="meta">
-              <span class="chip model">PRIME REV01 · BETA REV03</span>
-              <span class="chip" data-i18n="c5.m1">KO · EN · VI</span>
-              <span class="chip" data-i18n="c5.m2">현장용</span>
+              <span class="chip" data-i18n="pm.m1">조립 SOP</span>
+              <span class="chip">KO · EN · VI</span>
             </div>
-            <div class="card-foot">
-              <span class="file">l3_*_assembly_sop_*.html</span>
-              <span style="display:flex;gap:8px">
-                <a class="btn btn-primary" href="l3_prime_m2_heater_assembly_sop_rev01.html">PRIME<span class="arr" aria-hidden="true">→</span></a>
-                <a class="btn btn-primary" href="l3_beta_brazing_heater_assembly_sop_rev03.html">BETA<span class="arr" aria-hidden="true">→</span></a>
-              </span>
+            <div class="mlinks">
+              <a class="mlink" href="l3_prime_m2_heater_assembly_sop_rev01.html"><span class="ml-b"><span class="chip model">L3 PRIME M2 HEATER</span><span class="ml-t" data-i18n="r.sop1">조립 SOP · Rev.01</span></span><span class="arr" aria-hidden="true">→</span></a>
+              <a class="mlink" href="l3_beta_brazing_heater_assembly_sop_rev03.html"><span class="ml-b"><span class="chip model">L3 BETA HEATER</span><span class="ml-t" data-i18n="r.sop3">조립 SOP · Rev.03</span></span><span class="arr" aria-hidden="true">→</span></a>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-top">
+              <div class="card-ic">
+                <svg viewBox="0 0 32 32"><path d="M8 4h11l6 6v18H8z"/><path d="M19 4v6h6"/><path d="M12 16h9M12 20h9M12 24h5"/><path class="ac" d="M21 22.5l2 2 4-4.5"/></svg>
+              </div>
+              <span class="status live">Live</span>
+            </div>
+            <div class="idx">02 · CERTIFICATE</div>
+            <h3 data-i18n="ce.title">검사성적서</h3>
+            <p data-i18n="ce.desc">모델을 골라 검사성적서를 작성하고 승인합니다. 규격 대비 합격/불합격 판정, 사진 증빙, 서명 · 승인, A4 PDF까지 한 곳에서.</p>
+            <div class="meta">
+              <span class="chip" data-i18n="ce.m1">BCT 로그인</span>
+              <span class="chip" data-i18n="ce.m2">PDF 출력</span>
+            </div>
+            <div class="mlinks">
+              <a class="mlink" href="bct_hshitek_inspection.html"><span class="ml-b"><span class="chip model">L3 PRIME CONTROLLER</span><span class="ml-t" data-i18n="r.insp">출하 검사성적서</span></span><span class="arr" aria-hidden="true">→</span></a>
+              <a class="mlink" href="bct_hshitek_cable.html"><span class="ml-b"><span class="chip model">L3 PRIME CABLE</span><span class="ml-t" data-i18n="r.cable">케이블 출하검사성적서</span></span><span class="arr" aria-hidden="true">→</span></a>
+              <a class="mlink" href="bct_hshitek_pqc.html#list/prime"><span class="ml-b"><span class="chip model">L3 PRIME M2 HEATER</span><span class="ml-t" data-i18n="r.pqc">PQC 공정 검사성적서</span></span><span class="arr" aria-hidden="true">→</span></a>
+              <a class="mlink" href="bct_hshitek_pqc.html#list/beta"><span class="ml-b"><span class="chip model">L3 BETA HEATER</span><span class="ml-t" data-i18n="r.pqc">PQC 공정 검사성적서</span></span><span class="arr" aria-hidden="true">→</span></a>
             </div>
           </div>
 
@@ -615,7 +577,10 @@ var translations = {
     'hero.cta':'워크스페이스 열기','hero.cta2':'진행 흐름 보기',
     'stat.model':'대상 모델','stat.module':'운영 모듈','stat.view':'내부 · 고객 화면',
     'demo.r1':'외관 · 라벨 · S/N','demo.r2':'전기 · 기능 시험','demo.r3':'고객 공유','demo.r3s':'승인 후',
-    'ws.title':'워크스페이스','ws.sub':'검사성적서 · 케이블 출하검사 · LED Heater PQC · 조립 SOP(내부)와 고객 공유(HS HiTek 조회)로 구성됩니다.',
+    'ws.title':'워크스페이스','ws.sub':'생산 관리(조립 SOP) · 검사성적서(내부)와 고객 공유(HS HiTek 조회)로 구성됩니다. 모델을 골라 엽니다.',
+    'pm.title':'생산 관리','pm.desc':'모델별 조립 SOP를 11인치 태블릿에서 넘겨 봅니다. 공정 흐름 · 사진 확대를 담았고 한국어 · 영어 · 베트남어로 볼 수 있습니다.','pm.m1':'조립 SOP',
+    'ce.title':'검사성적서','ce.desc':'모델을 골라 검사성적서를 작성하고 승인합니다. 규격 대비 합격/불합격 판정, 사진 증빙, 서명 · 승인, A4 PDF까지 한 곳에서.','ce.m1':'BCT 로그인','ce.m2':'PDF 출력',
+    'r.sop1':'조립 SOP · Rev.01','r.sop3':'조립 SOP · Rev.03','r.insp':'출하 검사성적서','r.cable':'케이블 출하검사성적서','r.pqc':'PQC 공정 검사성적서',
     'tab.all':'전체','tab.internal':'내부용','tab.customer':'고객 공유',
     'grp.internal':'내부용','grp.internalS':'BCT 로그인','grp.customer':'고객 공유','grp.customerS':'HS HiTek · 읽기 전용',
     'st.soon':'준비 중','btn.soon':'준비 중','btn.open':'열기',
@@ -655,7 +620,10 @@ var translations = {
     'hero.cta':'Open workspace','hero.cta2':'See the workflow',
     'stat.model':'model in scope','stat.module':'modules','stat.view':'internal + customer views',
     'demo.r1':'Visual · label · S/N','demo.r2':'Electrical · functional test','demo.r3':'Customer sharing','demo.r3s':'after approval',
-    'ws.title':'Workspace','ws.sub':'Report authoring, cable inspection, LED heater PQC and assembly SOPs (internal), plus report sharing (HS HiTek view).',
+    'ws.title':'Workspace','ws.sub':'Production management (assembly SOPs) and certificates (internal), plus report sharing (HS HiTek view). Pick a model to open.',
+    'pm.title':'Production management','pm.desc':'Flip through each model\'s assembly SOP on an 11-inch tablet, with process flow and photo zoom, in Korean, English and Vietnamese.','pm.m1':'Assembly SOP',
+    'ce.title':'Certificates','ce.desc':'Pick a model to write and approve its inspection report: pass/fail against spec, photo evidence, signature and approval, A4 PDF.','ce.m1':'BCT sign-in','ce.m2':'PDF export',
+    'r.sop1':'Assembly SOP · Rev.01','r.sop3':'Assembly SOP · Rev.03','r.insp':'Final inspection report','r.cable':'Cable inspection report','r.pqc':'PQC in-process report',
     'tab.all':'All','tab.internal':'Internal','tab.customer':'Customer',
     'grp.internal':'Internal','grp.internalS':'BCT sign-in','grp.customer':'Customer sharing','grp.customerS':'HS HiTek · read-only',
     'st.soon':'Soon','btn.soon':'Soon','btn.open':'Open',

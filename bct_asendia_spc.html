@@ -570,6 +570,36 @@ async function refreshSession(){
   }
 }
 
+/* 로그인 토큰 자동 갱신 (2026-12-22)
+   토큰은 1시간이면 만료되는데 페이지를 열 때만 갱신해서, 오래 열어 둔 화면에서 'JWT expired'(HTTP 401)가 났습니다.
+   이 프로젝트의 REST·Storage 호출 직전에 만료가 1분 안쪽이면 먼저 갱신하고,
+   그래도 401 JWT expired가 오면 한 번 갱신한 뒤 다시 보냅니다. 갱신마저 실패하면 로그인 화면으로 돌아갑니다. */
+const SB_BASE_FOR_AUTH = CONFIG.SUPABASE_URL.replace(/\/$/,'');
+let sessionRefreshing = null;
+function refreshSessionOnce(){
+  if(!sessionRefreshing) sessionRefreshing = refreshSession().finally(()=>{ sessionRefreshing = null; });
+  return sessionRefreshing;
+}
+const rawFetch = window.fetch.bind(window);
+window.fetch = async function(input, init){
+  const url = typeof input === 'string' ? input : (input && input.url) || '';
+  const h = init && init.headers;
+  const ours = (url.indexOf(SB_BASE_FOR_AUTH + '/rest/v1/') === 0 || url.indexOf(SB_BASE_FOR_AUTH + '/storage/v1/') === 0);
+  if(!ours || !h || typeof h !== 'object' || h instanceof Headers || !h.Authorization || !state.session) return rawFetch(input, init);
+  const send = () => rawFetch(input, Object.assign({}, init, { headers: Object.assign({}, h, { Authorization: 'Bearer ' + state.session.access_token }) }));
+  if(state.session.expires_at && state.session.expires_at < Date.now() + 60000) await refreshSessionOnce();
+  if(!state.session) return rawFetch(input, init);
+  let res = await send();
+  if(res.status === 401){
+    const t = await res.clone().text().catch(()=> '');
+    if(/JWT expired|PGRST303|exp/i.test(t)){
+      if(await refreshSessionOnce()) res = await send();
+      else { state.session = null; clearSavedSession(); state.authView = 'login'; state.authError = '로그인이 만료되었습니다. 다시 로그인해 주세요.'; render(); }
+    }
+  }
+  return res;
+};
+
 async function initAuth(){
   if(!IS_CONFIGURED){
     state.authView = 'app';

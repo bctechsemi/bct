@@ -1614,7 +1614,7 @@ function getHubClient(){
 /* ERP코드 앞자리로 구분을 정합니다 (2026-12-01 합의): MC=가공, OS·OL=서비스, LB=상용품 */
 function categoryFromErp(code){
   const p = String(code || '').slice(0,2).toUpperCase();
-  return p==='MC' ? 'machined' : (p==='OS' || p==='OL') ? 'services' : p==='LB' ? 'commercials' : null;
+  return (p==='MC' || p==='MP') ? 'machined' : (p==='OS' || p==='OL') ? 'services' : p==='LB' ? 'commercials' : null;
 }
 const OB_FIELDS = [
   ['po_number','발주번호'], ['po_category','구분'], ['po_date','발행일'], ['asendia_nbd','납기(NBD)'],

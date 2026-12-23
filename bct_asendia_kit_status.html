@@ -195,6 +195,9 @@ function isDarkTheme(){ return document.documentElement.getAttribute('data-theme
    - 데이터: Supabase CM_ASENDIA의 kit_status_v(차수 × 품목 현황), kit_lots, kit_item_photos,
      kit_receipts, kit_replies. 마이그레이션은 CM_A/kit-portal/supabase/migrations 참고.
    - 로그인 세션은 bct_asendia_service_progress.html과 같은 키를 써서 한 번 로그인하면 이어진다.
+   - 화면은 두 가지다. 권한 자체는 DB(RLS)가 막고, 여기서는 보이는 기능만 나눈다.
+     · 고객용(기본): 조회와 공급 예정일 회신만. BCT 계정으로 열어도 관리 기능은 나오지 않는다.
+     · 관리용(?view=admin): bct_asendia_po_status.html에서 연다. BCT 내부 계정만, 입고 입력·사진(내부)과 설정(admin).
 ============================================================ */
 const CONFIG = {
   SUPABASE_URL: 'https://okiamzritzrrxhouzolm.supabase.co',
@@ -206,7 +209,8 @@ const AUTH_URL = BASE + '/auth/v1';
 const STORAGE_URL = BASE + '/storage/v1';
 const PHOTO_BUCKET = 'kit-photos';
 const SESSION_KEY = 'bct_po_status_session_v1';
-const LOGIN_DOMAIN = '@ase-semi.com';
+const ADMIN_VIEW = new URLSearchParams(location.search).get('view') === 'admin';
+const LOGIN_DOMAIN = ADMIN_VIEW ? '@bct1.co.kr' : '@ase-semi.com';
 const LOGO = 'https://raw.githubusercontent.com/bctechsemi/bct/refs/heads/main/images/bct_logo_transparent.png';
 const DEFAULT_RECEIPT_NOTE = '소요량 확인 엑셀 기준 입고 누계';
 
@@ -227,8 +231,11 @@ const state = {
 };
 const RECEIPT_KINDS = ['입고', '재고조사', '재공급', '조정'];
 const REPLIER_KEY = 'bct_kit_replier_name';
-function isInternal(){ return !!state.profile && (state.profile.role === 'admin' || state.profile.role === 'engineer'); }
-function isAdmin(){ return !!state.profile && state.profile.role === 'admin'; }
+function hasInternalRole(){ return !!state.profile && (state.profile.role === 'admin' || state.profile.role === 'engineer'); }
+/* 관리 기능은 관리용 화면(?view=admin)에서만 켠다 */
+function isInternal(){ return ADMIN_VIEW && hasInternalRole(); }
+function isAdmin(){ return isInternal() && state.profile.role === 'admin'; }
+function authedView(){ return ADMIN_VIEW && !hasInternalRole() ? 'forbidden' : 'app'; }
 function todayStr(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 
 /* ---------- helpers ---------- */
@@ -317,7 +324,7 @@ async function initAuth(){
       if(!(await refreshSession())){ state.session = null; clearSavedSession(); }
     }
   }
-  if(state.session){ await loadProfile(); state.authView = 'app'; } else { state.authView = 'login'; }
+  if(state.session){ await loadProfile(); state.authView = authedView(); } else { state.authView = 'login'; }
   render();
   if(state.authView === 'app') loadAll();
 }
@@ -334,7 +341,7 @@ async function login(){
     state.session = { access_token:data.access_token, refresh_token:data.refresh_token, expires_at:Date.now() + data.expires_in*1000, user:data.user };
     saveSession(state.session);
     await loadProfile();
-    state.authView = 'app';
+    state.authView = authedView();
   }catch(e){ state.authError = '로그인 실패: ' + e.message; }
   state.authLoading = false; render();
   if(state.authView === 'app') loadAll();
@@ -828,15 +835,27 @@ function renderHeader(){
       '<button class="btn btn-ghost" onclick="refreshData()">↻ 새로고침</button>' +
       '<button class="btn btn-ghost" onclick="logout()">로그아웃</button>'
     : '';
-  return '<div class="topbar"><div class="brand"><img src="' + LOGO + '" alt="BCT 로고"><div>' +
-      '<div class="brand-text-kr">생산 관리 시스템</div><div class="brand-text-sub">ASENDIA 사급부품 현황 (고객사용)</div></div></div>' +
-      '<div class="topbar-actions">' + actions + '</div></div>' +
-    '<div class="section-nav"><div class="section-tabs">' +
-      '<a class="section-tab" href="bct_asendia_service_progress.html">생산진행현황</a>' +
+  const tabs = ADMIN_VIEW
+    ? '<a class="section-tab" href="bct_asendia_po_status.html">PO 현황</a>' +
+      '<a class="section-tab" href="bct_asendia_po_status.html#ncm">부적합 (NCM)</a>' +
+      '<span class="section-tab active">사급부품 현황</span>' +
+      '<a class="section-tab" href="bct_asendia_qc.html" target="_blank" rel="noopener noreferrer">SPC 차트 ↗</a>' +
+      '<a class="section-tab" href="bct_asendia_car.html" target="_blank" rel="noopener noreferrer">시정조치 (CAR) ↗</a>'
+    : '<a class="section-tab" href="bct_asendia_service_progress.html">생산진행현황</a>' +
       '<a class="section-tab" href="bct_asendia_service_progress.html#ncm">부적합 (NCM)</a>' +
       '<span class="section-tab active">사급부품 현황</span>' +
-      '<a class="section-tab" href="bct_asendia_spc.html" target="_blank" rel="noopener noreferrer">SPC 차트 ↗</a>' +
-    '</div></div>';
+      '<a class="section-tab" href="bct_asendia_spc.html" target="_blank" rel="noopener noreferrer">SPC 차트 ↗</a>';
+  return '<div class="topbar"><div class="brand"><img src="' + LOGO + '" alt="BCT 로고"><div>' +
+      '<div class="brand-text-kr">생산 관리 시스템</div><div class="brand-text-sub">' + (ADMIN_VIEW ? 'ASENDIA 사급부품 관리 (엔지니어용)' : 'ASENDIA 사급부품 현황 (고객사용)') + '</div></div></div>' +
+      '<div class="topbar-actions">' + actions + '</div></div>' +
+    '<div class="section-nav"><div class="section-tabs">' + tabs + '</div></div>';
+}
+
+function renderForbidden(){
+  return '<div class="login-wrap"><div class="login-card"><h2 class="sec" style="margin-top:0">접근 권한이 없습니다</h2>' +
+    '<p class="hint">이 화면은 BCT 내부 직원 전용입니다.<br>고객용 화면을 이용해 주세요.</p>' +
+    '<a class="btn btn-primary" style="width:100%;justify-content:center;margin-top:14px;text-decoration:none" href="bct_asendia_kit_status.html">사급부품 현황 열기</a>' +
+    '<button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:8px" onclick="logout()">로그아웃</button></div></div>';
 }
 
 function renderLogin(){
@@ -845,7 +864,7 @@ function renderLogin(){
     '<div class="field"><label>아이디</label><div class="login-id-row"><input class="input" type="text" id="auth_email" placeholder="아이디" autocomplete="username" autocapitalize="off" spellcheck="false" onkeydown="if(event.key===\'Enter\') login()"><span class="login-domain">' + LOGIN_DOMAIN + '</span></div></div>' +
     '<div class="field"><label>비밀번호</label><input class="input" type="password" id="auth_password" placeholder="********" autocomplete="current-password" onkeydown="if(event.key===\'Enter\') login()"></div>' +
     '<button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" onclick="login()" ' + (state.authLoading ? 'disabled' : '') + '>' + (state.authLoading ? '로그인 중…' : '로그인') + '</button>' +
-    '<div class="hint">생산진행현황 페이지와 같은 계정으로 로그인합니다.</div></div></div>';
+    '<div class="hint">' + (ADMIN_VIEW ? '생산 관리 페이지와 같은 BCT 계정으로 로그인합니다.' : '생산진행현황 페이지와 같은 계정으로 로그인합니다.') + '</div></div></div>';
 }
 
 function renderSummary(){
@@ -1060,8 +1079,10 @@ function render(){
   let html = renderHeader();
   if(state.authView === 'checking') html += '<div class="empty-note" style="padding:120px 20px">로그인 정보를 확인하는 중입니다…</div>';
   else if(state.authView === 'login') html += renderLogin();
+  else if(state.authView === 'forbidden') html += renderForbidden();
   else {
-    html += '<div class="content"><div class="page-head"><h1>사급부품 현황</h1><p>ASENDIA에서 사급하는 PCB ASSY·부품·기구물의 차수별 입고 현황입니다. 미입고 품목은 아래 \'공급 예정일 회신\'에서 날짜를 알려 주세요.</p></div>';
+    html += '<div class="content"><div class="page-head"><h1>사급부품 현황</h1><p>ASENDIA에서 사급하는 PCB ASSY·부품·기구물의 차수별 입고 현황입니다. ' +
+      (ADMIN_VIEW ? '입고 수량은 아래 \'입고 입력\'에서, 품목 사진은 품목을 눌러 올립니다.' : '미입고 품목은 아래 \'공급 예정일 회신\'에서 날짜를 알려 주세요.') + '</p></div>';
     if(state.loading) html += '<div class="empty-note" style="padding:80px 20px">데이터를 불러오는 중입니다…</div>';
     else if(state.error) html += '<div class="empty-note">데이터를 불러오지 못했습니다: ' + esc(state.error) + '</div>';
     else html += renderSummary() + renderDetail() + renderSettings();

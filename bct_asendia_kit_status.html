@@ -75,6 +75,7 @@ function isDarkTheme(){ return document.documentElement.getAttribute('data-theme
   .input:focus, .select:focus{ outline:none; border:2px solid var(--ink-deep); padding:0 13px; }
   .toolbar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
   .toolbar .grow{ flex:1; }
+  .sec-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
   .chk{ display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--charcoal); cursor:pointer; }
   .chips{ display:inline-flex; gap:2px; padding:3px; background:var(--surface-card); border-radius:var(--r-full); }
   .chip{ font-family:var(--font); font-size:12.5px; font-weight:600; padding:6px 14px; border:none; border-radius:var(--r-full); background:transparent; color:var(--steel); cursor:pointer; }
@@ -228,7 +229,7 @@ const state = {
   modalItem:null, modalReplies:null, modalReceipts:null, lightbox:null,
   /* 입력: 'reply' = 공급 예정일 회신(모든 계정), 'receipt' = 입고 입력(BCT 내부) */
   mode:null, drafts:{}, saving:false, receiptKind:'입고', receiptDate:null, photoBusy:null,
-  settings:null, showDonePos:false, upload:null
+  settings:null, showDonePos:false, upload:null, exporting:false
 };
 const RECEIPT_KINDS = ['입고', '재고조사', '재공급', '조정'];
 const REPLIER_KEY = 'bct_kit_replier_name';
@@ -838,6 +839,113 @@ function renderUpload(){
 }
 document.addEventListener('keydown', e => { if(e.key === 'Escape'){ if(state.lightbox) closeLightbox(); else if(state.modalItem) closeItem(); } });
 
+/* ---------- 엑셀 내려받기 ----------
+   화면에 이미 불러온 데이터로 만든다. 라이브러리(ExcelJS)는 처음 누를 때만 불러온다. */
+let excelLib = null;
+function loadExcelLib(){
+  if(window.ExcelJS) return Promise.resolve();
+  if(!excelLib) excelLib = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+    s.integrity = 'sha512-dlPw+ytv/6JyepmelABrgeYgHI0O+frEwgfnPdXDTOIZz+eDgfW07QXG02/O8COfivBdGNINy+Vex+lYmJ5rxw==';
+    s.crossOrigin = 'anonymous';
+    s.onload = resolve;
+    s.onerror = () => { excelLib = null; s.remove(); reject(new Error('엑셀 기능을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.')); };
+    document.head.appendChild(s);
+  });
+  return excelLib;
+}
+const XL_FILL = c => ({ type:'pattern', pattern:'solid', fgColor:{ argb:c } });
+const XL_LINE = { style:'thin', color:{ argb:'FFD5DCE8' } };
+const XL_BORDER = { top:XL_LINE, left:XL_LINE, bottom:XL_LINE, right:XL_LINE };
+const XL_STATUS = { '약속 경과':'FFB3261E', '납기 위험':'FFB3261E', '회신 대기':'FF9A6700', '미집계':'FF6B7280', '일정 확정':'FF1F4E9C', '입고 완료':'FF1E7B45' };
+function xlDate(s){ return s ? new Date(String(s).slice(0,10) + 'T00:00:00Z') : null; }
+function xlNum(v){ return v === null || v === undefined ? null : Number(v); }
+/* 시트 이름: 엑셀이 못 쓰는 글자를 바꾸고 31자 안에서 겹치지 않게 */
+function xlSheetName(wb, base, tail){
+  const clean = base.replace(/[\\\/?*\[\]:]/g, '-');
+  for(let i = 1; ; i++){
+    const end = tail + (i > 1 ? ' (' + i + ')' : '');
+    const name = clean.slice(0, 31 - end.length) + end;
+    if(!wb.worksheets.some(w => w.name.toLowerCase() === name.toLowerCase())) return name;
+  }
+}
+/* cols: [제목, 너비, 종류(num|date|center|wrap)] */
+function xlTable(wb, name, title, sub, cols, rows, landscape){
+  const ws = wb.addWorksheet(name, {
+    views:[{ state:'frozen', ySplit:4, showGridLines:false }],
+    pageSetup:{ paperSize:9, orientation:landscape ? 'landscape' : 'portrait', fitToPage:true, fitToWidth:1, fitToHeight:0, printTitlesRow:'4:4', margins:{ left:0.4, right:0.4, top:0.5, bottom:0.5, header:0.2, footer:0.2 } }
+  });
+  ws.headerFooter.oddFooter = '&L㈜비씨테크&R&P / &N';
+  cols.forEach((c, i) => { ws.getColumn(i + 1).width = c[1]; });
+  ws.getCell('A1').value = title; ws.getCell('A1').font = { bold:true, size:14, color:{ argb:'FF153B78' } };
+  ws.getCell('A2').value = sub; ws.getCell('A2').font = { size:10, color:{ argb:'FF5B6472' } };
+  const head = ws.getRow(4); head.height = 22;
+  cols.forEach((c, i) => {
+    const x = head.getCell(i + 1);
+    x.value = c[0]; x.font = { bold:true, size:10, color:{ argb:'FFFFFFFF' } }; x.fill = XL_FILL('FF1F4E9C'); x.border = XL_BORDER;
+    x.alignment = { vertical:'middle', horizontal:'center', wrapText:true };
+  });
+  rows.forEach((vals, n) => {
+    const row = ws.getRow(5 + n);
+    cols.forEach((c, i) => {
+      const x = row.getCell(i + 1);
+      x.value = vals[i] === undefined || vals[i] === '' ? null : vals[i];
+      x.font = { size:10 }; x.border = XL_BORDER;
+      x.alignment = { vertical:'middle', horizontal:c[2] === 'num' ? 'right' : c[2] === 'date' || c[2] === 'center' ? 'center' : 'left', wrapText:c[2] === 'wrap' };
+      if(c[2] === 'num') x.numFmt = vals[i] === null || Number.isInteger(vals[i]) ? '#,##0' : '#,##0.##';
+      if(c[2] === 'date') x.numFmt = 'yyyy-mm-dd';
+      if(c[0] === '상태' && XL_STATUS[vals[i]]) x.font = { size:10, bold:true, color:{ argb:XL_STATUS[vals[i]] } };
+      if(c[0].indexOf('미입고') === 0 && vals[i] > 0){ x.font = { size:10, bold:true, color:{ argb:'FFB3261E' } }; x.fill = XL_FILL('FFFDF0EE'); }
+    });
+  });
+  ws.autoFilter = { from:{ row:4, column:1 }, to:{ row:4 + rows.length, column:cols.length } };
+  return ws;
+}
+const XL_ITEM_COLS = [['No',6,'center'],['구분',11,'center'],['품목코드',13],['품목명',42,'wrap'],['규격',26,'wrap'],['모듈',14],['대당',8,'num'],['필요',9,'num'],['입고',9,'num'],['미입고',9,'num'],['공급 예정일',13,'date'],['예정 수량',10,'num'],['회신자',11],['회신 코멘트',24,'wrap'],['상태',12,'center'],['비고',28,'wrap']];
+function xlLotSheet(wb, l, rows, stamp, cond){
+  const data = CATEGORY_ORDER.reduce((a, c) => a.concat(rows.filter(r => r.category === c)), []).map((r, i) => [
+    i + 1, r.category, r.item_code, r.item_name, r.spec, r.component, xlNum(r.unit_qty), xlNum(r.required_qty),
+    r.receipt_count > 0 ? xlNum(r.received_qty) : null, r.receipt_count > 0 ? xlNum(r.short_qty) : null,
+    xlDate(r.supply_date), xlNum(r.reply_qty), r.replier_name, r.reply_comment, r.status,
+    [r.discontinued ? '단종' : '', r.alt_item ? '승인 대체품 ' + r.alt_item + '로 사급' : '', state.receiptNotes[r.po_id + '|' + r.item_code] || ''].filter(Boolean).join(' · ')
+  ]);
+  xlTable(wb, xlSheetName(wb, l.model, ' ' + l.seq + '차'), lotTitle(l) + ' 사급부품 현황',
+    'PO ' + l.po_number + ' · 납기 ' + ymd(l.due) + ' · ' + data.length + '품목 · ' + stamp + ' 기준' + (cond ? ' · 조건: ' + cond : ''), XL_ITEM_COLS, data, true);
+}
+function filterLabel(){
+  return [state.cat !== 'all' ? state.cat : '', state.comp !== 'all' ? state.comp : '', state.shortOnly ? '미입고·미집계만' : '', state.query.trim() ? '검색 "' + state.query.trim() + '"' : ''].filter(Boolean).join(', ');
+}
+async function exportExcel(scope){
+  if(state.exporting) return;
+  state.exporting = true; render();
+  let msg = '';
+  try{
+    await loadExcelLib();
+    const wb = new ExcelJS.Workbook(), now = new Date();
+    wb.creator = 'BCT'; wb.created = now;
+    const stamp = todayStr() + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+    let name = 'ASENDIA_사급부품현황_전체';
+    if(scope === 'all'){
+      xlTable(wb, '요약', 'ASENDIA 사급부품 현황 · 차수별 요약', state.lots.length + '개 차수 · ' + stamp + ' 기준',
+        [['PO',15],['모델',24],['차수',8,'center'],['수량(대)',10,'num'],['납기',13,'date'],['품목(종)',10,'num'],['입고 완료(종)',14,'num'],['미입고(종)',12,'num'],['회신 대기(종)',14,'num'],['미집계(종)',12,'num'],['상태',12,'center']],
+        state.lots.map(l => [l.po_number, l.model, l.seq + '차', xlNum(l.ordered_set), xlDate(l.due), l.items, l.done, l.short, l.wait, l.blank, l.status]), true);
+      state.lots.forEach(l => xlLotSheet(wb, l, state.rows.filter(r => r.po_id === l.po_id), stamp, ''));
+    } else {
+      const l = lotById(state.selectedLot);
+      xlLotSheet(wb, l, filterRows(state.rows.filter(r => r.po_id === l.po_id)), stamp, filterLabel());
+      name = '사급부품현황_' + lotName(l).replace(/[\\\/?*\[\]:"<>|\s]+/g, '-');
+    }
+    const buf = await wb.xlsx.writeBuffer();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = name + '_' + todayStr().replace(/-/g, '') + '.xlsx'; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    msg = '엑셀 파일을 내려받았습니다.';
+  }catch(e){ msg = '엑셀을 만들지 못했습니다: ' + e.message; }
+  state.exporting = false; showToast(msg);
+}
+
 /* ---------- render ---------- */
 function lotName(l){ return l.model + ' ' + l.seq + '차'; }
 function lotTitle(l){ return l ? lotName(l) + ' (' + qty(l.ordered_set) + '대)' : ''; }
@@ -897,24 +1005,29 @@ function renderSummary(){
       '<td class="c num">' + (l.blank ? '<span class="st st-blank">' + l.blank + '</span>' : '—') + '</td>' +
       '<td>' + st(l.status) + '</td></tr>';
   }).join('');
-  return '<h2 class="sec" style="margin-top:0">차수별 요약</h2>' +
+  return '<div class="sec-row"><h2 class="sec" style="margin-top:0">차수별 요약</h2>' +
+      (state.lots.length ? '<button class="btn btn-ghost" onclick="exportExcel(\'all\')" ' + (state.exporting ? 'disabled' : '') + ' title="요약과 모든 차수를 시트로 나눠 내려받습니다">전체 엑셀 받기</button>' : '') + '</div>' +
     '<p class="sec-note">' + state.lots.length + '개 차수 · 공급 예정일 회신이 필요한 품목 <b class="st-wait">' + wait + '</b>건' + (broken ? ' · 약속한 날짜가 지난 품목 <b class="st-risk">' + broken + '</b>건' : '') + '. 행을 누르면 아래에 품목별 상세가 나옵니다.</p>' +
     '<div class="table-wrap"><table class="t"><thead><tr><th>PO</th><th>모델 · 차수</th><th class="r">수량</th><th>납기</th><th>입고 완료 품목</th><th class="c">미입고</th><th class="c">회신 대기</th><th class="c">미집계</th><th>상태</th></tr></thead><tbody>' +
     (rows || '<tr><td colspan="9" class="empty-note">등록된 차수가 없습니다.</td></tr>') + '</tbody></table></div>';
 }
 
+/* 품목별 상세에 걸린 조건(구분·모듈·미입고만·검색). 화면과 엑셀이 함께 쓴다 */
+function filterRows(rows){
+  const q = state.query.trim().toLowerCase();
+  return rows.filter(r =>
+    (state.cat === 'all' || r.category === state.cat) &&
+    (state.comp === 'all' || r.component === state.comp) &&
+    (!state.shortOnly || r.short_qty > 0 || r.status === '미집계') &&
+    (!q || [r.item_code, r.item_name, r.spec, r.alt_item].some(v => v && String(v).toLowerCase().indexOf(q) >= 0)));
+}
 function renderDetail(){
   const l = lotById(state.selectedLot);
   if(!l) return '';
   const rows = state.rows.filter(r => r.po_id === l.po_id);
   const cats = CATEGORY_ORDER.filter(c => rows.some(r => r.category === c));
   const comps = Array.from(new Set(rows.map(r => r.component).filter(Boolean)));
-  const q = state.query.trim().toLowerCase();
-  const shown = rows.filter(r =>
-    (state.cat === 'all' || r.category === state.cat) &&
-    (state.comp === 'all' || r.component === state.comp) &&
-    (!state.shortOnly || r.short_qty > 0 || r.status === '미집계') &&
-    (!q || [r.item_code, r.item_name, r.spec, r.alt_item].some(v => v && String(v).toLowerCase().indexOf(q) >= 0)));
+  const shown = filterRows(rows);
   const mode = state.mode;
   const cols = mode === 'reply' ? 13 : mode === 'receipt' ? 12 : 11;
   /* 입력칸: 값은 state.drafts에만 담고, 다시 그릴 때 그 값을 채운다 */
@@ -988,6 +1101,7 @@ function renderDetail(){
       '<select class="select" onchange="setComp(this.value)"><option value="all">모든 모듈</option>' + comps.map(c => '<option value="' + esc(c) + '"' + (state.comp === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
       '<label class="chk"><input type="checkbox" ' + (state.shortOnly ? 'checked' : '') + ' onchange="setShortOnly(this.checked)"> 미입고·미집계만</label>' +
       '<input class="input" id="kit_search" placeholder="품목코드, 품목명, 규격 검색" value="' + esc(state.query) + '" oninput="setQuery(this.value)" style="width:240px">' +
+      '<span class="grow"></span><button class="btn btn-ghost" onclick="exportExcel(\'lot\')" ' + (state.exporting || !shown.length ? 'disabled' : '') + ' title="아래 표에 보이는 품목을 내려받습니다">' + (shown.length < rows.length ? '보이는 ' + shown.length + '품목 엑셀 받기' : '이 차수 엑셀 받기') + '</button>' +
     '</div>' +
     '<div class="table-wrap"><table class="t"><thead><tr><th>사진</th><th>품목코드</th><th>품목명</th><th>규격</th><th>모듈</th><th class="r">대당</th><th class="r">필요</th><th class="r">입고</th><th class="r">미입고</th>' + tail + '<th>상태</th></tr></thead><tbody>' +
     (body || '<tr><td colspan="' + cols + '" class="empty-note">조건에 맞는 품목이 없습니다.</td></tr>') + '</tbody></table></div>' + bar + '</section>';

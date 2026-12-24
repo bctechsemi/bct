@@ -162,6 +162,7 @@ function isDarkTheme(){ return document.documentElement.getAttribute('data-theme
   .cell-input.d{ width:148px; }
   .cell-input.t{ width:100%; min-width:170px; }
   .mode-bar{ position:sticky; bottom:0; z-index:20; display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding:12px 16px; background:var(--canvas); border:1px solid var(--hairline); border-radius:var(--r-lg); box-shadow:0 -6px 18px rgba(42,29,8,.10); }
+  .mode-bar .grow{ flex:1; }
   .mode-bar .msg{ font-size:13px; color:var(--charcoal); margin-right:auto; }
   .mode-bar .input, .mode-bar .select{ height:36px; }
   .mode-title{ font-size:13px; font-weight:700; color:var(--ink-deep); }
@@ -354,7 +355,8 @@ async function logout(){
 
 /* ---------- data ---------- */
 async function loadAll(){
-  state.loading = true; state.error = null; render();
+  /* 이미 보고 있는 표가 있으면 그대로 두고 갱신한다(저장할 때마다 맨 위로 튀지 않게) */
+  state.loading = !state.rows.length; state.error = null; render();
   try{
     const [rows, lots, photos, receipts] = await Promise.all([
       getJson('kit_status_v?select=*&order=po_id.asc,sort_no.asc'),
@@ -511,7 +513,18 @@ async function saveReceipts(){
   });
   if(!rows.length){ showToast('입력한 수량이 없습니다.'); return; }
   if(rows.some(r => !Number.isFinite(r.qty) || !Number.isFinite(r.bad_qty) || r.bad_qty < 0)){ showToast('수량을 숫자로 적어 주세요. 불량 수량은 0 이상입니다.'); return; }
-  if(kind !== '조정' && rows.some(r => r.qty < 0)){ showToast('음수 수량은 구분을 \'조정\'으로 골라야 합니다.'); return; }
+  /* 음수는 빼는 수량: 구분을 '조정'으로 남긴다. 입고 누계가 0보다 작아지면 막는다 */
+  rows.forEach(r => { if(r.qty < 0) r.kind = '조정'; });
+  const below = rows.find(r => {
+    const cur = state.rows.find(x => x.po_id === r.po_id && x.item_code === r.item_code);
+    return r.qty < 0 && Number(cur && cur.received_qty || 0) + r.qty - r.bad_qty < 0;
+  });
+  if(below){ showToast(below.item_code + ': 지금 입고 수량보다 많이 뺄 수 없습니다.'); return; }
+  /* 다른 차수에 적어 둔 입력이 모르는 사이 함께 저장되지 않게 확인한다 */
+  const byLot = {};
+  rows.forEach(r => { byLot[r.po_id] = (byLot[r.po_id] || 0) + 1; });
+  if(Object.keys(byLot).length > 1 && !confirm('여러 차수의 입력을 함께 저장합니다.\n\n' +
+      Object.keys(byLot).map(id => lotTitle(lotById(Number(id))) + ': ' + byLot[id] + '건').join('\n') + '\n\n모두 저장할까요?')) return;
   state.saving = true; render();
   try{
     await writeJson('POST', 'kit_receipts', rows);
@@ -827,6 +840,7 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape'){ if(state.lig
 
 /* ---------- render ---------- */
 function lotName(l){ return l.model + ' ' + l.seq + '차'; }
+function lotTitle(l){ return l ? lotName(l) + ' (' + qty(l.ordered_set) + '대)' : ''; }
 function lotById(id){ return state.lots.find(l => l.po_id === id); }
 
 function renderHeader(){
@@ -947,36 +961,36 @@ function renderDetail(){
   const tail = mode === 'reply'
       ? '<th>공급 예정일</th><th class="r">수량</th><th>코멘트</th>'
       : mode === 'receipt' ? '<th class="r">입고 수량</th><th class="r">불량</th>' : '<th>공급 예정일</th>';
-  const modeBtns = '<button class="btn ' + (mode === 'reply' ? 'btn-primary' : 'btn-ghost') + '" onclick="setMode(\'reply\')">' + (mode === 'reply' ? '회신 입력 닫기' : '공급 예정일 회신') + '</button>' +
-    (isInternal() ? '<button class="btn ' + (mode === 'receipt' ? 'btn-primary' : 'btn-ghost') + '" onclick="setMode(\'receipt\')">' + (mode === 'receipt' ? '입고 입력 닫기' : '입고 입력') + '</button>' : '');
-  let bar = '';
+  const modeBtns = '<button class="btn ' + (isInternal() ? 'btn-ghost' : 'btn-primary') + '" onclick="setMode(\'reply\')">공급 예정일 회신</button>' +
+    (isInternal() ? '<button class="btn btn-primary" onclick="setMode(\'receipt\')">입고 입력</button>' : '');
+  /* 아래에 붙어 따라오는 바: 평소에는 입력 버튼, 입력 중에는 저장·취소 */
+  let bar = '<div class="mode-bar"><span class="mode-title">' + esc(lotTitle(l)) + '</span><span class="grow"></span>' + modeBtns + '</div>';
   if(mode === 'reply'){
-    bar = '<div class="mode-bar"><span class="mode-title">공급 예정일 회신</span>' +
+    bar = '<div class="mode-bar"><span class="mode-title">공급 예정일 회신 · ' + esc(lotTitle(l)) + '</span>' +
       '<span class="msg">미입고 품목에 공급 예정일·수량·코멘트를 적고 저장하세요. 수량을 비우면 미입고 전량으로 봅니다. 입력한 품목 <b id="draft_count">' + countDrafts() + '</b>건</span>' +
       '<input class="input" id="replier_name" placeholder="회신자 이름(필수)" value="' + esc(savedReplierName()) + '" style="width:180px">' +
       '<button class="btn btn-ghost" onclick="setMode(\'reply\')">취소</button>' +
       '<button class="btn btn-primary" onclick="saveReplies()" ' + (state.saving ? 'disabled' : '') + '>' + (state.saving ? '저장 중…' : '회신 저장') + '</button></div>';
   } else if(mode === 'receipt'){
-    bar = '<div class="mode-bar"><span class="mode-title">입고 입력</span>' +
+    bar = '<div class="mode-bar"><span class="mode-title">입고 입력 · ' + esc(lotTitle(l)) + '</span>' +
       '<select class="select" onchange="setReceiptKind(this.value)">' + RECEIPT_KINDS.map(k => '<option' + (state.receiptKind === k ? ' selected' : '') + '>' + k + '</option>').join('') + '</select>' +
       '<input class="input" type="date" value="' + esc(state.receiptDate || todayStr()) + '" onchange="setReceiptDate(this.value)" style="width:160px">' +
       '<input class="input" id="receipt_note" placeholder="비고(선택)" style="width:200px">' +
-      '<span class="msg">수량을 적은 품목만 기록으로 추가됩니다(기존 기록은 그대로). 입력 <b id="draft_count">' + countDrafts() + '</b>건</span>' +
+      '<span class="msg">수량을 적은 품목만 추가됩니다. 뺄 때는 음수(예: -5)로 적으면 \'조정\'으로 기록됩니다. 입력 <b id="draft_count">' + countDrafts() + '</b>건</span>' +
       '<button class="btn btn-ghost" onclick="setMode(\'receipt\')">취소</button>' +
       '<button class="btn btn-primary" onclick="saveReceipts()" ' + (state.saving ? 'disabled' : '') + '>' + (state.saving ? '저장 중…' : '입고 저장') + '</button></div>';
   }
   const chip = (val, label) => '<button class="chip' + (state.cat === val ? ' active' : '') + '" onclick="setCat(\'' + val + '\')">' + esc(label) + '</button>';
-  return '<h2 class="sec" id="lot-detail">' + esc(lotName(l)) + ' · 품목별 상세</h2>' +
+  return '<section><h2 class="sec" id="lot-detail">' + esc(lotName(l)) + ' · 품목별 상세</h2>' +
     '<p class="sec-note">PO ' + esc(l.po_number) + ' · ' + qty(l.ordered_set) + '대 · 납기 ' + md(l.due) + '. 품목을 누르면 사진과 회신 이력이 열립니다. 미집계는 BCT가 아직 입고 수량을 집계하지 않은 품목입니다.</p>' +
     '<div class="toolbar">' +
       '<span class="chips">' + chip('all', '전체') + cats.map(c => chip(c, c)).join('') + '</span>' +
       '<select class="select" onchange="setComp(this.value)"><option value="all">모든 모듈</option>' + comps.map(c => '<option value="' + esc(c) + '"' + (state.comp === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
       '<label class="chk"><input type="checkbox" ' + (state.shortOnly ? 'checked' : '') + ' onchange="setShortOnly(this.checked)"> 미입고·미집계만</label>' +
       '<input class="input" id="kit_search" placeholder="품목코드, 품목명, 규격 검색" value="' + esc(state.query) + '" oninput="setQuery(this.value)" style="width:240px">' +
-      '<span class="grow"></span>' + modeBtns +
     '</div>' +
     '<div class="table-wrap"><table class="t"><thead><tr><th>사진</th><th>품목코드</th><th>품목명</th><th>규격</th><th>모듈</th><th class="r">대당</th><th class="r">필요</th><th class="r">입고</th><th class="r">미입고</th>' + tail + '<th>상태</th></tr></thead><tbody>' +
-    (body || '<tr><td colspan="' + cols + '" class="empty-note">조건에 맞는 품목이 없습니다.</td></tr>') + '</tbody></table></div>' + bar;
+    (body || '<tr><td colspan="' + cols + '" class="empty-note">조건에 맞는 품목이 없습니다.</td></tr>') + '</tbody></table></div>' + bar + '</section>';
 }
 
 function itemLabel(v){ return String(v || '').replace(/^\[[^\]]*\]/, ''); }
